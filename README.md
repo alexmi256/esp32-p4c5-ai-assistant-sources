@@ -131,12 +131,18 @@ Files already inside the submodules are **not** duplicated under `sources/` — 
 ## Clone
 
 ```bash
-git clone --recurse-submodules <repo-url>
-cd esp32-ai-assistant-sources
+git clone --recurse-submodules https://github.com/alexmi256/esp32-p4c5-ai-assistant-sources.git
+cd esp32-p4c5-ai-assistant-sources
 git submodule update --init --recursive
 ```
 
-`<repo-url>` is a placeholder — the coordinator fills in the real GitHub URL after upload.
+> Note (2026-12-06): the GitHub repo above does not exist yet — the GitHub connector cannot create repositories (`create_repository` returns `403 Resource not accessible by integration`, the same limit seen before). Alex needs to create an **empty public** repo named `esp32-p4c5-ai-assistant-sources` on GitHub first (no README / .gitignore / licence on creation), then push this local commit to it:
+>
+> ```bash
+> cd ~/workspace/esp32-ai-assistant-sources
+> git remote add origin https://github.com/alexmi256/esp32-p4c5-ai-assistant-sources.git
+> git push -u origin main
+> ```
 
 ## Pointers
 
