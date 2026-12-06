@@ -1,6 +1,6 @@
 # Pinouts — ESP32-P4C5 AI Assistant
 
-Reference pinout for the coworker sources repo: OSPTEK ESP32-P4C5 +
+Reference pinout for this repo: OSPTEK ESP32-P4C5 +
 SC2336 camera + 10.1" MIPI-DSI LCD (JD9366TC touch) + reSpeaker XMOS
 XVF3800 4-mic array + Adafruit MAX98357 stereo I2S amp + 2× 3 W / 8 Ω
 speakers, running xiaozhi-esp32.
@@ -25,9 +25,9 @@ speakers, running xiaozhi-esp32.
   value to trust first.
 - **The recommended wiring** (the route the draft Xiaozhi board is built
   for): I2S1 on GPIO27–30, shared I2C on GPIO7/8, backlight on GPIO20,
-  touch polled over I2C. A coworker's alternative pinout (I2S on
+  touch polled over I2C. An alternative pinout (I2S on
   GPIO29–33, I2C on GPIO27/28, backlight on GPIO23, D2 = reset) was
-  audited and rejected as drawn — see the notes in the tables below for
+  reviewed and rejected as drawn — see the notes in the tables below for
   why each of those rows is wrong. Do not mix the two pinouts.
 
 ## The bundle plugs together — there is almost no pin-by-pin wiring to invent
@@ -150,7 +150,7 @@ left column, even pins right column.
 | 25 | GPIO32 | Free GPIO (labelled I3C_SCL) | 3.3 V | Free as a bare GPIO. Reserved for the I2S2 fallback for the MAX98357 (§5) / MCLK test pin — do not spend it casually. Whether the P4 implements I3C here is UNVERIFIED and irrelevant to this project. |
 | 26 | GPIO33 | Free GPIO (labelled I3C_SDA) | 3.3 V | Free as a bare GPIO. Reserved as the MCLK trial pin (J3-1, §4) / I2S2 fallback — do not spend it casually. |
 | 27 | GPIO30 | Out — I2S1 DOUT (playback + AEC reference) | 3.3 V | **Used.** Fans out to XVF3800 J3-3 (DATA0) **and** MAX98357 DIN. Same TX stream feeds both — this is what gives the XVF3800 its AEC far-end reference. |
-| 28 | GPIO31 | Free GPIO | 3.3 V | Free. (Coworker v1 table put I2S TX here — wrong for the draft firmware; the draft uses GPIO30.) |
+| 28 | GPIO31 | Free GPIO | 3.3 V | Free. (An alternative table put I2S TX here — wrong for the draft firmware; the draft uses GPIO30.) |
 | 29 | GPIO28 | Out — I2S1 WS / LRCK | 3.3 V | **Used.** To XVF3800 J3-2 and MAX98357 LRC. 16 kHz. |
 | 30 | GPIO29 | In — I2S1 DIN (processed mic stream) | 3.3 V | **Used.** From XVF3800 J3-19 (DATA1). Left slot = mono mic. |
 | 31 | GPIO26 | Out — camera reset (CSI_RST) | 1.8 V | **Used. Open-drain only** — schematic note: "camera reset pin level is 1.8 V, IO should use open-drain output" (via diode D16, 10 kΩ pull-up R20 to 1V8). To camera J1 pin 17. |
@@ -183,7 +183,7 @@ even pins right column.
 | 16 | C6_IO5 / C5_IO5 | ESP32-C5 co-processor IO5 | 3.3 V* | **Not a P4 GPIO.** As pin 9. |
 | 17 | C6_IO4 / C5_IO4 | ESP32-C5 co-processor IO4 | 3.3 V* | **Not a P4 GPIO.** As pin 9. |
 | 18 | GPIO1 | Free GPIO | 3.3 V | Free. |
-| 19 | GPIO2 | Free GPIO (LP GPIO; pad-JTAG MTCK at reset) | 3.3 V | Free. LP GPIO — the only kind that can wake the chip from deep sleep. Caveat: conflicts with pin-JTAG debugging (MTCK at reset). (Coworker v1 proposed it for touch INT — wrong as viable, see §3.3.) |
+| 19 | GPIO2 | Free GPIO (LP GPIO; pad-JTAG MTCK at reset) | 3.3 V | Free. LP GPIO — the only kind that can wake the chip from deep sleep. Caveat: conflicts with pin-JTAG debugging (MTCK at reset). (An alternative proposal put it forward for touch INT — wrong as viable, see §3.3.) |
 | 20 | GPIO3 | Free GPIO | 3.3 V | Free. |
 | 21 | GPIO4 | In — LCD tearing effect (TE) | 1.8 V | **Used** (optional). Via adapter J3-4. Panel-side 1.8 V logic. Optional wire. |
 | 22 | GPIO5 | Out — LCD reset (LCD_RST) | 3.3 V pin / 1.8 V net | **Used** (optional). Via adapter J3-3. **Pull-low-only (open-drain)** — diode-coupled (D2, 1N4148) on the adapter, pulled up to 1.8 V by R5 10 kΩ. Drive open-drain: pull low to reset, high-Z otherwise. Never drive high (reverse-bias, harmless but useless). Low level is marginal by design (~0.4–0.5 V vs panel VIL max 0.54 V); the adapter K1 button is the reliable reset path. |
@@ -197,7 +197,7 @@ even pins right column.
 | 30 | GPIO13 | Out — I2S0 MCLK (ES8311) | 3.3 V | **Used** (on-board ES8311, I2S0). |
 | 31 | GPIO20 | Out — LCD backlight (LCD_BL) | 3.3 V | **Used. Designated backlight pin.** Via adapter J3-1. Backlight defaults ON (10 kΩ pull-up on adapter); drive low to turn off. 25 kHz LEDC PWM dims via the SY7200 EN/PWM input (see §3.3). |
 | 32 | GPIO21 | In — touch interrupt (TP_INT) | 1.8 V | **Used (optional). Poll only — do NOT use as an interrupt.** Via adapter J3-2. Panel TP_INT is 1.8 V logic (~1.6–1.8 V idle, ~0 V asserted) into a P4 VIH of 2.475 V, so the idle-high state is out of spec. OSPTEK examples poll. May be left unconnected. |
-| 33 | GPIO22 | Free GPIO | 3.3 V | Free. (Coworker v1 proposed it as "XVF3800 reset" — there is no such reset pin; see §4.5. It is also easily confused with J4 pin 22 = GPIO5, LCD_RST.) |
+| 33 | GPIO22 | Free GPIO | 3.3 V | Free. (An alternative proposal listed it as "XVF3800 reset" — there is no such reset pin; see §4.5. It is also easily confused with J4 pin 22 = GPIO5, LCD_RST.) |
 | 34 | GPIO23 | Free GPIO | 3.3 V | Free. Backlight *alternative* only — see §3.3: wiring LCD_BL here while the draft firmware drives GPIO20 leaves backlight control silently dead (stuck ON). Prefer GPIO20. |
 
 ### 1.4 GPIO status summary (single view)
@@ -538,7 +538,7 @@ unconnected; nothing on SPI pins 13–16 or X1D13 (pin 7).
 
 The XIAO pads are bare solder pads on the back of the board for a
 soldered XIAO ESP32-S3. **Correction to an earlier assumption: the XIAO
-pads ARE a connection point on Alex's unit** — headers are soldered
+pads ARE a connection point on this unit** — headers are soldered
 where an XIAO would go, so the pads are fully accessible and
 electrically the same nets as J3. **J3 is preferred for P4 wiring**
 (standard 2.54 mm header, all signals including +5V/SPI/VDDIO/GND in
@@ -549,8 +549,7 @@ those GPIOs together (and a fitted XIAO would contend on the same
 nets). Pick one connector.
 
 Pad labels are as printed in the pinout photo (middle inset). "D#"
-numbers are the XIAO-footprint pad numbers used in Seeed docs and the
-coworker audit.
+numbers are the XIAO-footprint pad numbers used in Seeed docs.
 
 | Pad | Signal | J3-equivalent net | Direction / function | Voltage | Notes |
 |---|---|---|---|---|---|

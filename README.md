@@ -2,7 +2,9 @@
 
 ## The problem
 
-Alex (Montreal) is building an AI voice assistant on an OSPTEK ESP32-P4C5 board, first running [xiaozhi-esp32](https://github.com/78/xiaozhi-esp32), with a bundled SC2336 camera and a 10.1-inch MIPI-DSI touch LCD, a reSpeaker XVF3800 4-mic array, a dual Adafruit MAX98357A stereo I2S amplifier, and two 3 W / 8 Ω speakers. He knew how the bundled parts connect, but not how the XVF3800 and MAX98357A should connect to the P4C5, which XVF3800 firmware to use, or how touch works on the LCD. This repo exists so a coworker can work from **all** the vendor sources — schematics, datasheets, firmware, and guides — instead of guessing.
+An AI voice assistant on an OSPTEK ESP32-P4C5 board, first running [xiaozhi-esp32](https://github.com/78/xiaozhi-esp32), with a bundled SC2336 camera and a 10.1-inch MIPI-DSI touch LCD, a reSpeaker XVF3800 4-mic array, a dual Adafruit MAX98357A stereo I2S amplifier, and two 3 W / 8 Ω speakers.
+
+This repo exists to bundle all the vendor sources — schematics, datasheets, firmware, and guides — instead of guessing. The gathered sources are the basis for a wiring diagram that can be double-checked against them.
 
 ## Components purchased
 
@@ -16,7 +18,7 @@ Alex (Montreal) is building an AI voice assistant on an OSPTEK ESP32-P4C5 board,
 | Two 3 W / 8 Ω speakers | One per MAX98357 terminal block (LEFT / RIGHT) | — (bundled; no separate vendor link on file) |
 | Regulated 5 V, 3 A–4 A power supply | 3 A is adequate; 4 A is harmless but unnecessary | — (no vendor link on file) |
 
-## Two corrections (raised by Alex, 2026-12-06)
+## Two corrections
 
 These correct earlier assumptions in the research notes. They are stated here plainly so nobody reverts them.
 
@@ -31,14 +33,14 @@ One shared I2S1 bus, P4 as master, 16 kHz, 32-bit stereo:
 
 ### 2. The XIAO pads ARE a connection point
 
-An earlier claim that the XIAO pads "aren't a connection point" was wrong. The XVF3800 is designed to host an XIAO ESP32-S3 soldered there; Alex has soldered headers where an XIAO would go, so the pads are fully accessible and electrically the same nets as the J3 2×10 header.
+An earlier claim that the XIAO pads "aren't a connection point" was wrong. The XVF3800 is designed to host an XIAO ESP32-S3 soldered there; headers are soldered where an XIAO would go, so the pads are fully accessible and electrically the same nets as the J3 2×10 header.
 
 - **J3 is preferred** for P4 wiring: standard 2.54 mm header, all signals including +5 V / SPI / VDDIO / GND in one connector, mechanically robust.
 - The XIAO pads are usable and equivalent for the I2S/I2C nets (D6–D9 = DATA1/DATA0/LRCK/BCLK, D4/D5 = I2C SDA/SCL, D10 = MCLK).
 - **NEVER wire both connectors to different P4 GPIOs** — same net means shorted GPIOs.
 - **D2 is a spare GPIO, NOT RST.** That mapping is from the reSpeaker Flex, a different board. There is no hardware reset input on the XVF3800 board.
 
-## Scope note (Alex, 2026-12-06): the bundle plugs together
+## Scope note: the bundle plugs together
 
 The ESP32-P4C5, the LCD, the LCD driver/converter board, and the camera each have only one connection to plug into:
 
@@ -136,19 +138,11 @@ cd esp32-p4c5-ai-assistant-sources
 git submodule update --init --recursive
 ```
 
-> Note (2026-12-06): the GitHub repo above does not exist yet — the GitHub connector cannot create repositories (`create_repository` returns `403 Resource not accessible by integration`, the same limit seen before). Alex needs to create an **empty public** repo named `esp32-p4c5-ai-assistant-sources` on GitHub first (no README / .gitignore / licence on creation), then push this local commit to it:
->
-> ```bash
-> cd ~/workspace/esp32-ai-assistant-sources
-> git remote add origin https://github.com/alexmi256/esp32-p4c5-ai-assistant-sources.git
-> git push -u origin main
-> ```
-
 ## Pointers
 
 - **[PINOUTS.md](PINOUTS.md)** — pin-by-pin tables (§1 P4C5 headers, §2 SC2336 single-connection note, §3 LCD + adapter, §4 XVF3800 J3 and XIAO pads, §5 MAX98357, §6 speakers + power) and reference images.
 - **[sources/SOURCES.md](sources/SOURCES.md)** — index of every direct source in this repo, with sizes and what each file is useful for.
-- **Research repo (local-only, NOT included here):** `~/workspace/esp32-ai-assistant` — wiring guide, draft Xiaozhi board port, and the coworker pinout audits. Path only; it is not part of this repo.
+- **Research repo (local-only, NOT included here):** `~/workspace/esp32-ai-assistant` — wiring guide, draft Xiaozhi board port, and the pinout audits. Path only; it is not part of this repo.
 
 ## Key wiring verdicts (brief)
 
