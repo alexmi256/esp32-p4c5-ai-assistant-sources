@@ -1,0 +1,21 @@
+[submodule "vendor/osptek-esp32p4c5"]
+	path = vendor/osptek-esp32p4c5
+	url = https://github.com/osptek/devboard-esp32p4c5_module
+[submodule "vendor/osptek-display-10.1inch"]
+	path = vendor/osptek-display-10.1inch
+	url = https://github.com/osptek/display-tft-10.1inch-800x1280
+[submodule "vendor/osptek-camera-sc2336"]
+	path = vendor/osptek-camera-sc2336
+	url = https://github.com/osptek/accessory-camera-mipi-sc2336
+[submodule "vendor/respeaker-xvf3800"]
+	path = vendor/respeaker-xvf3800
+	url = https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY
+[submodule "vendor/xiaozhi-esp32"]
+	path = vendor/xiaozhi-esp32
+	url = https://github.com/78/xiaozhi-esp32
+[submodule "vendor/osptek-esp32p4c5-core-board"]
+	path = vendor/osptek-esp32p4c5-core-board
+	url = https://github.com/osptek/esp32-p4c5-core-board
+[submodule "vendor/respeaker-xvf3800-esphome"]
+	path = vendor/respeaker-xvf3800-esphome
+	url = https://github.com/formatBCE/Respeaker-XVF3800-ESPHome-integration

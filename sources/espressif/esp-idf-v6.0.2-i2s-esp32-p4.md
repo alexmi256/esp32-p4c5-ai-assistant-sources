@@ -1,0 +1,30 @@
+# ESP-IDF v6.0.2 — I2S, ESP32-P4 (pointer, not a download)
+
+Source: https://docs.espressif.com/projects/esp-idf/en/v6.0.2/esp32p4/api-reference/peripherals/i2s.html
+Checked: 2026-12-06 (HTTP 200)
+
+This is a pointer file. The ESP-IDF documentation is large, versioned, and
+best read live; it is not bulk-copied into this repo. Open the URL above for
+the authoritative I2S peripheral API reference for the ESP32-P4.
+
+## Why this page matters for this project
+
+- The ESP32-P4 has **three I2S peripherals** (I2S0, I2S1, I2S2). The wiring
+  guide uses **I2S1** for the shared audio bus: GPIO27 BCLK, GPIO28 WS/LRCK,
+  GPIO29 DIN (mic in from XVF3800 DATA1), GPIO30 DOUT (fan-out to XVF3800
+  DATA0 as the AEC far-end reference and to both MAX98357 DIN pins).
+- I2S0 (GPIO9–13) is taken by the on-board ES8311 codec on the P4C5 board
+  and is not available for this bus.
+- The MAX98357 needs **no MCLK** (see `sources/adafruit-max98357/`); the
+  XVF3800 in I2S-slave 16 kHz firmware is clocked by the host I2S clocks,
+  with its internal MCLK derived from BCLK (see
+  `sources/datasheets/xvf3800-datasheet-v3.2.1.md` §5.1.1). The XVF3800 J3-1
+  MCLK pin is left unconnected on first bring-up (probe-first ladder in the
+  wiring guide).
+- Relevant ESP-IDF concepts on that page: I2S standard mode, TDM, PDM,
+  channel/format configuration (32-bit samples at 16 kHz for the XVF3800
+  I2S firmware), master/slave roles (the ESP32 is I2S master here), and the
+  `i2s_channel` driver API.
+- Xiaozhi firmware (see the `xiaozhi-esp32` submodule) uses ESP-IDF's I2S
+  driver through its audio-codec layer; the draft board port in the research
+  repo copies the P4 board definitions there.
