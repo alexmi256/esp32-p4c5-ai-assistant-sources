@@ -33,7 +33,7 @@ than full page extractions.
 
 | File | Source URL | Size | Useful for |
 | --- | --- | --- | --- |
-| `flex.md` | https://wiki.seeedstudio.com/respeaker_flex_introduction/ , https://wiki.seeedstudio.com/respeaker_flex_xiao_introduction/ , https://github.com/respeaker/reSpeaker_Flex , https://www.makerguides.com/voice-assistant-respeaker-flex-xvf3800-and-xiao-esp32s3/ | — | Split core + linear array, 20-pin header, XIAO D2 = reset, I2S firmware `respeaker_flex_i2s_l16k2ch_v1.0.4.bin`, clock-direction conflict (repo "slave" label vs bench evidence for XVF3800 master @ 48 kHz), TPA3139D2 amp, 12 V terminal, Boot-button Safe Mode, no LED ring / no Mute button |
+| `flex.md` | https://wiki.seeedstudio.com/respeaker_flex_introduction/ , https://wiki.seeedstudio.com/respeaker_flex_xiao_introduction/ , https://github.com/respeaker/reSpeaker_Flex , https://www.makerguides.com/voice-assistant-respeaker-flex-xvf3800-and-xiao-esp32s3/ | — | Split core + linear array, 20-pin header, XIAO D2 = reset, I2S firmware `respeaker_flex_i2s_l16k2ch_v1.0.4.bin`, clock-direction conflict (repo "slave" label vs bench evidence for XVF3800 master @ 16 kHz, measured — Flex issue #2), TPA3139D2 amp, 12 V terminal, Boot-button Safe Mode, no LED ring / no Mute button |
 
 ## Datasheets — `sources/datasheets/`
 
@@ -88,3 +88,85 @@ GitHub README. All verified as image bytes on 2026-12-06.
   (see note above). Re-fetch from the Mouser URL when possible.
 - No other gaps: the two image gaps from the inventory draft (MAX98357
   stereo pinout image, SC2336 camera pinout figure) are both resolved above.
+
+## Why each submodule is included — and what it proved (2026-12-06)
+
+Every submodule below is a *source*, not a build dependency — nothing in
+the Xiaozhi port consumes them at build time. Each one is here because it
+proved something the design rests on. Findings are from the repos'
+contents plus their open/closed GitHub issues, searched 2026-12-06.
+
+- **osptek/devboard-esp32p4c5_module** — the carrier/dev board itself:
+  schematic V1.5 (the authoritative J2/J4 pinout), user guide, C5
+  firmware binary, camera spec. Proved VIN_5V = J2/J4 pins 1–2 (the
+  earlier pins 2–3 reading was a short-circuit hazard), the GPIO54 BOOT
+  tie (via 0R R28 in the download-switch mux), and the S1/J6/J9 layout.
+  Its issues: none exist.
+- **osptek/display-tft-10.1inch-800x1280** — JD9366TC datasheet, panel
+  datasheet, adapter schematic V1.1, IDF5/IDF6 JD9366 examples (incl.
+  `esp_lcd_touch_jd9366`). Proved touch is in-cell TDDI on the same
+  45-pin FPC (no separate touch chip), the TP_INT divider reads
+  ~1.6–1.8 V idle (not ~0.9 V), and backlight PWM is valid on the SY7200
+  EN input. Its issues: none exist.
+- **osptek/accessory-camera-mipi-sc2336** — camera module + demo, adapter
+  schematic. The camera is a single-connection note in this build (24P
+  FPC → P4C5 J1). Its issues: none exist.
+- **respeaker/reSpeaker_Flex** — the Flex firmware repo: the `l16k2ch`
+  binary for this build, the `xmos_firmwares` changelog, `python_control`.
+  Proved the firmware inventory and that all I2S images are master-mode.
+  Its issues settled the two biggest numbers in this project — Flex #2
+  (OPEN): all I2S images are XVF3800-master, MCLK is a 24.576 MHz
+  *output* (measured 24,576,020 Hz), and the `l48k2ch` bus **measures
+  16 kHz** (BCLK 1.024 MHz, LRCK 16 kHz), contradicting the "48k" name
+  and the earlier "bus fixed at 48 kHz" claim. Flex #1 (CLOSED): "all
+  the available firmwares are already set to I2S Master mode by
+  default."
+- **78/xiaozhi-esp32** — the firmware to run: custom-board guide, the
+  Seeed XIAO XVF3800 `NoAudioCodec` pattern the draft board copies, and
+  the closest P4 boards (Waveshare P4 WiFi6 touch LCD). Its issues:
+  #1802 (OPEN) boot log proves the P4↔C5 SDIO pins (GPIO14–17 = D0–D3,
+  18 CLK, 19 CMD, 54 slave reset — WTP4C5 board, not Osptek) and the
+  version-matching rule (host and slave esp-hosted versions must match);
+  #1987 (OPEN) Wi-Fi crash fixed by re-flashing the hosted component;
+  #2298 (OPEN, fixed on main 2026-10-10) NoAudioCodec macro bug that
+  only bites 16-bit configs — our 32-bit-slot design is the safe path.
+- **osptek/esp32-p4c5-core-board** — the 25×25 mm stamp-hole core module
+  soldered onto the carrier (P4 + C5 + flash + PSRAM): pin-definition
+  page, SchLib/PcbLib, 3D STEP, `c5-p4-connection.png`. Proved the
+  module/carrier split — GPIO14–19 are *absent* from the module's edge
+  pinout (consumed inside the module, presumably P4↔C5 SDIO) and GPIO54
+  is in the table. Without it, GPIO14–19 and GPIO54 would be
+  unexplained. Its only issue (#1, OPEN, unanswered) asks whether Osptek
+  C5 units ship with firmware at all.
+- **formatBCE/Respeaker-ESPHome-integration** (swapped in by PR #4, was
+  the frozen `Respeaker-XVF3800-ESPHome-integration` @1840fd2) — the
+  only independent, working host-side implementation of the XVF3800.
+  Proved the 0x18 collision (`aic3104` component hardcodes I2C 0x18;
+  host I2C on XIAO GPIO5/6 = J3-5/6; XVF3800 at 0x2C), the host as I2S
+  secondary (48 kHz mic, `i2s_mode: secondary`), and no host MCLK (the
+  MCLK pin is commented out). New in this repo vs the frozen one: v1.1.0
+  master-48k firmware and the `decimator` component (48→16 kHz, keeps
+  1 frame of 3, no filter — with a note that the stock resampler cuts
+  4–7.5 kHz). Its issues: #118 (CLOSED) — Seeed ships a *slave* 1.0.9
+  image at the factory, which explains silent capture (no wake word,
+  speaker writes 0 bytes, I2C still works); #92 (CLOSED) — 32-bit I2S
+  slots are mandatory ("the XMOS chip clocks I2S with 32-bit slots, so
+  the link has to be 32 bit"); #94 (OPEN) — the v1.1.0 auto-update path
+  bricked a Respeaker Lite, a caution on auto-DFU. Still written
+  against the USB 4-mic array — **zero Flex coverage in its issues**.
+- **Not a submodule — Wkstr/Respeaker-Flex-ESPHome-integration**
+  (https://github.com/Wkstr/Respeaker-Flex-ESPHome-integration) — the
+  only Flex-specific ESPHome integration found; recorded as a reference
+  only, same treatment as the Waveshare platform. Its README's
+  Flex-vs-array differences table and the X0D30 = amp SD/FAULT warning
+  ("writing it as a mute would damage the amplifier") are directly
+  relevant. Its author (Wkstr) is the source of the Flex #2 answers
+  above.
+
+**Still unanswered after the issue search:** Flex J3 pin 18 (X1D34)
+function; TPA3139D2 PBTL vs single-channel BTL; 5 V vs 12 V for
+3 W / 8 Ω through the Flex amp; Flex XIAO D1 (GPIO2); which XVF3800
+pin the D2 reset line lands on; Flex factory firmware on no-XIAO units;
+P4 part-number suffix and header 5 V / 3.3 V max current; SY7200 vs
+SY7200A suffix, panel part number, 25 kHz PWM linearity; SC2336 DVDD
+and J1 pin 24 voltage; live C5 Wi-Fi association on our own board.
