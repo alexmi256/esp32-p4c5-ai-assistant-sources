@@ -15,16 +15,20 @@ the authoritative I2S peripheral API reference for the ESP32-P4.
   DATA0 as the AEC far-end reference and to both MAX98357 DIN pins).
 - I2S0 (GPIO9–13) is taken by the on-board ES8311 codec on the P4C5 board
   and is not available for this bus.
-- The MAX98357 needs **no MCLK** (see `sources/adafruit-max98357/`); the
-  XVF3800 in I2S-slave 16 kHz firmware is clocked by the host I2S clocks,
-  with its internal MCLK derived from BCLK (see
-  `sources/datasheets/xvf3800-datasheet-v3.2.1.md` §5.1.1). The XVF3800 J3-1
-  MCLK pin is left unconnected on first bring-up (probe-first ladder in the
-  wiring guide).
-- Relevant ESP-IDF concepts on that page: I2S standard mode, TDM, PDM,
-  channel/format configuration (32-bit samples at 16 kHz for the XVF3800
-  I2S firmware), master/slave roles (the ESP32 is I2S master here), and the
-  `i2s_channel` driver API.
+- The MAX98357 needs **no MCLK** (see `sources/adafruit-max98357/`).
+  On the reSpeaker Flex, `respeaker/reSpeaker_Flex` Issues #1 and #2 establish
+  that all Flex I2S firmware images run with the **XVF3800 as I2S master**
+  (host ESP32-P4 as I2S **slave**) and output an active **24.576 MHz MCLK** on
+  the Flex 20-pin header (`U1`) pin 1 (`X1D11`) — leave pin 1 unconnected on
+  the P4 to avoid output-vs-output contention. (Note: `xvf3800-datasheet-v3.2.1.md`
+  §5.1.1 documents the XVF3800's chip-level MCLK/BCLK options in slave mode,
+  whereas Flex firmware configures `X1D11` as a 24.576 MHz MCLK output.)
+- Relevant ESP-IDF concepts on that page: I2S standard mode, **32-bit stereo
+  slots** (measured at `16 kHz` / `1.024 MHz` BCLK on `l48k2ch_v1.0.4` in
+  Flex Issue #2; `48 kHz` / `3.072 MHz` BCLK observed on factory-flashed
+  Circular units — confirm `l16k2ch_v1.0.4` bus rate on the bench with the P4
+  configured as I2S slave), master/slave roles (P4 is **I2S slave** here), and
+  the `i2s_channel` driver API.
 - Xiaozhi firmware (see the `xiaozhi-esp32` submodule) uses ESP-IDF's I2S
   driver through its audio-codec layer; the draft board port in the research
   repo copies the P4 board definitions there.

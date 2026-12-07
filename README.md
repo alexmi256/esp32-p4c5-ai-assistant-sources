@@ -24,19 +24,19 @@ These correct earlier assumptions in the research notes. They are stated here pl
 
 ### 1. Parallel audio IS correct — and necessary
 
-One shared I2S1 bus, 48 kHz, 32-bit stereo slots, with the **XVF3800 as master and the P4 as slave** (see the clock-direction note in [PINOUTS.md](PINOUTS.md) §4.4 — the Flex firmware repo labels its I2S images "slave" and Seeed's own test sketch sets the host to master, but bench evidence from the MakerGuides Flex tutorial shows the XVF3800 driving BCLK/LRCK at 48 kHz; the safe bench order is P4-slave first, then check for clocks):
+One shared I2S1 bus, 32-bit stereo slots, with the **XVF3800 as master and the P4 as slave** (see [PINOUTS.md](PINOUTS.md) §4.5 — `reSpeaker_Flex` Issues #1 and #2 confirm that all Flex I2S firmwares run with the XVF3800 as I2S master and output a **24.576 MHz** MCLK on header pin 1, despite the firmware repo calling them "slave" images and Seeed's test sketch setting `cfg.is_master = true`; configure the P4 as I2S slave first and scope BCLK/LRCK):
 
 - BCLK GPIO27 and WS (LRCK) GPIO28 are **inputs** from the XVF3800; TX GPIO30 and RX GPIO29 are the P4's data lines.
 - TX (GPIO30) fans out to **both** XVF3800 DATA0 (its AEC far-end reference) **and** MAX98357 DIN (stereo speakers).
 - Without that reference, the XVF3800's AEC / barge-in degrades — the mic array cannot tell played-back audio from a voice. The fan-out is not a shortcut; it is what makes AEC work.
-- Mic: XVF3800 DATA1 → P4 GPIO29.
-- The 48 kHz bus rate is **not** the pipeline rate: the I2S firmware file is `respeaker_flex_i2s_l16k2ch_v1.0.4.bin` (linear geometry, 16 kHz pipeline, 2 channels), but the bus still runs at 48 kHz. Xiaozhi needs 16 kHz, so the P4 must resample 48 kHz ↔ 16 kHz (3:1 averaging on record, 1:2 interpolation on playback, per the MakerGuides tutorial).
+- Mic: XVF3800 DATA1 → P4 GPIO29 (stereo processed out: ch0 = comms AEC, ch1 = ASR).
+- Bus sample rate to confirm on the bench for `respeaker_flex_i2s_l16k2ch_v1.0.4.bin`: `reSpeaker_Flex` Issue #2 measured **16 kHz** (`1.024 MHz` BCLK) on `l48k2ch_v1.0.4` (and Seeed's `udp_streaming`/`record_playback` sketches use `16 kHz`), whereas MakerGuides and `xiaozhi-esp32` observed **48 kHz** (`3.072 MHz` BCLK) on preinstalled Circular units. If the bus clocks at 16 kHz, Xiaozhi needs no resampling; if it clocks at 48 kHz, 16 kHz ↔ 48 kHz requires **3:1 / 1:3** resampling (MakerGuides' `1:2` playback interpolation was for 24 kHz OpenAI audio → 48 kHz, not 16 kHz).
 
 ### 2. The XIAO pads ARE a connection point
 
-An earlier claim that the XIAO pads "aren't a connection point" was wrong. The XVF3800 is designed to host an XIAO ESP32-S3 soldered there; headers are soldered where an XIAO would go, so the pads are fully accessible and electrically the same nets as the J3 2×10 header.
+An earlier claim that the XIAO pads "aren't a connection point" was wrong. The XVF3800 is designed to host an XIAO ESP32-S3 soldered there; headers are soldered where an XIAO would go, so the pads are fully accessible and electrically the same nets as the **20-pin header (`U1`)**.
 
-- **J3 is preferred** for P4 wiring: standard 2.54 mm header, all signals including +5 V / SPI / VDDIO / GND in one connector, mechanically robust.
+- **The 20-pin header (`U1`) is preferred** for P4 wiring: standard 2.54 mm header, all signals including +5 V / SPI / VDDIO / GND in one connector, mechanically robust.
 - The XIAO pads are usable and equivalent for the I2S/I2C nets (D6–D9 = DATA1/DATA0/LRCK/BCLK, D4/D5 = I2C SDA/SCL, D10 = MCLK).
 - **NEVER wire both connectors to different P4 GPIOs** — same net means shorted GPIOs.
 - **D2 IS the XVF3800 hardware reset on this board** (XIAO GPIO3, active low). An earlier note said D2 was a spare GPIO and no reset existed — that was wrong for the Flex. A host GPIO may drive D2 low to reset the XVF3800, but never hold it low at boot: GPIO3 is an ESP32-S3 strapping pin (JTAG source select). The Flex also has a physical RST button and a Boot button (hold at power-on = Safe Mode).
@@ -62,10 +62,10 @@ The ESP32-P4C5, the LCD, the LCD driver/converter board, and the camera each hav
 | [osptek/devboard-esp32p4c5_module](https://github.com/osptek/devboard-esp32p4c5_module) | `20bc0556c04c3be807d747d33757eceb220cfb64` | `vendor/osptek-esp32p4c5` | P4C5 schematic V1.5 — the authoritative pinout; user guide; SC2336 spec and datasheet; board front/back images |
 | [osptek/display-tft-10.1inch-800x1280](https://github.com/osptek/display-tft-10.1inch-800x1280) | `52a7344960dc2204e95c46bdbadd5bfa8ce9f7c2` | `vendor/osptek-display-10.1inch` | JD9366TC datasheet; panel datasheet; adapter schematic V1.1; IDF5/IDF6 JD9366 examples (incl. `esp_lcd_touch_jd9366`) |
 | [osptek/accessory-camera-mipi-sc2336](https://github.com/osptek/accessory-camera-mipi-sc2336) | `9f51a2187531e17b389faa72572a3316d6f6208d` | `vendor/osptek-camera-sc2336` | SC2336 camera module + demo; camera adapter schematic |
-| [respeaker/reSpeaker_Flex](https://github.com/respeaker/reSpeaker_Flex) | `99a5047129c158beb655daf5f38b325ebef0974a` | `vendor/respeaker-xvf3800` | Flex firmware repo (`xmos_firmwares/i2s/v1.0.4/respeaker_flex_i2s_l16k2ch_v1.0.4.bin` for this build — I2S, linear geometry, 16 kHz pipeline, 2 channels). **Do not flash any USB firmware onto the Flex** — it disables the I2S path. The submodule is swapped to this repo by `decode-files.sh` on the `flex-only-cleanup` branch (the GitHub connector cannot create submodule gitlinks, so the swap lands in the follow-up commit, not the branch's first commit). |
+| [respeaker/reSpeaker_Flex](https://github.com/respeaker/reSpeaker_Flex) | `99a5047129c158beb655daf5f38b325ebef0974a` | `vendor/respeaker-xvf3800` | Flex firmware repo (`xmos_firmwares/i2s/v1.0.4/respeaker_flex_i2s_l16k2ch_v1.0.4.bin` for this build — I2S, linear geometry, 16 kHz pipeline, 2 channels). **Do not flash any USB firmware onto the Flex** — it disables the I2S path. |
 | [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32) | `64fce182127080bcb7854c13206dc37a60ccd217` | `vendor/xiaozhi-esp32` | Xiaozhi firmware; custom-board guide (`docs/custom-board.md`); closest P4 boards (Waveshare P4 WiFi6 touch LCD, P4 Function EV board, Seeed XIAO ESP32-S3 + XVF3800) |
-| [osptek/esp32-p4c5-core-board](https://github.com/osptek/esp32-p4c5-core-board) | `72eec71bc2dfc9ac94ae81fda6e32a6a10c31cca` | `vendor/osptek-esp32p4c5-core-board` | Core-module details (GPIO14–19, GPIO54) |
-| [formatBCE/Respeaker-ESPHome-integration](https://github.com/formatBCE/Respeaker-ESPHome-integration) | `5b4e8a6bd95ce9c17ca13182e6b2a1bdb7766acd` | `vendor/respeaker-xvf3800-esphome` | ESPHome XVF3800 config (unified repo: Lite + XVF3800 + Koala); the source that verified the 0x18 collision (AIC3104 on the host I2C bus via XIAO GPIO5/6 = J3-5/6). New in this repo vs the frozen old one: v1.1.0 master-48k firmware, `decimator` component (48→16 kHz, keeps 1 frame of 3, no filter). The submodule is swapped to this repo by `swap-esphome.sh` on the `esphome-new-repo` branch (the GitHub connector cannot create submodule gitlinks, so the swap lands in the follow-up commit, not the branch's first commit). |
+| [osptek/esp32-p4c5-core-board](https://github.com/osptek/esp32-p4c5-core-board) | `72eec71bc2dfc9ac94ae81fda6e32a6a10c31cca` | `vendor/osptek-esp32p4c5-core-board` | Core-module details (`GPIO14–19` SDIO, `GPIO6 ↔ C5 GPIO2`, `GPIO54 = C5CHIP_PU`) |
+| [formatBCE/Respeaker-ESPHome-integration](https://github.com/formatBCE/Respeaker-ESPHome-integration) | `5b4e8a6bd95ce9c17ca13182e6b2a1bdb7766acd` | `vendor/respeaker-xvf3800-esphome` | ESPHome XVF3800 config (unified repo: Lite + XVF3800 + Koala); verified the 0x18 collision (AIC3104 on the host I2C bus via XIAO GPIO5/6 = 20-pin header `U1` pins 5–6). Includes v1.1.0 master-48k firmware and `decimator` component (48→16 kHz, keeps 1 frame of 3, no filter). |
 
 Deliberately **not** added as submodules: the Waveshare ESP32-P4 platform (referenced for its `16_video_lcd_display` example) and the xiaozhi forks [hairift/Riri-Boneka-v1.1-main](https://github.com/hairift/riri-boneka-v1.1-main) and [Liwuyuee/xiaozhi-esp32-local](https://github.com/liwuyuee/xiaozhi-esp32-local) — each is a single-README reference in the research repo, not a source this build depends on.
 
@@ -84,7 +84,7 @@ The amp has no vendor git repo, so the guide pages are copied here as text extra
 
 ### Direct sources — Seeed reSpeaker Flex wiki + product page (`sources/seeed-flex/`)
 
-The board actually used in this build. See [`sources/seeed-flex/flex.md`](sources/seeed-flex/flex.md) for the sourced summary: split core + linear array on a 24-pin FPC, TPA3139D2 amp, 20-pin host header, XIAO D2 = reset, I2S firmware `respeaker_flex_i2s_l16k2ch_v1.0.4.bin` in [respeaker/reSpeaker_Flex](https://github.com/respeaker/reSpeaker_Flex), Safe Mode via the Boot button, and the I2S clock-direction conflict (Flex repo labels its I2S images "slave" and Seeed's test sketch sets the host to master; bench evidence says the XVF3800 drives the bus at 48 kHz — see [PINOUTS.md](PINOUTS.md) §4.5).
+The board actually used in this build. See [`sources/seeed-flex/flex.md`](sources/seeed-flex/flex.md) for the sourced summary: split core + linear array on a 24-pin FPC, TPA3139D2 amp, 20-pin host header (`U1`), XIAO D2 = reset, I2S firmware `respeaker_flex_i2s_l16k2ch_v1.0.4.bin` in [respeaker/reSpeaker_Flex](https://github.com/respeaker/reSpeaker_Flex), Safe Mode via the Boot button, and the I2S clock/rate findings (`reSpeaker_Flex` Issues #1 and #2 confirm XVF3800 is I2S master and MCLK is a `24.576 MHz` output; `16 kHz` / `1.024 MHz` BCLK vs `48 kHz` / `3.072 MHz` BCLK is to be confirmed on the bench for `l16k2ch_v1.0.4` — see [PINOUTS.md](PINOUTS.md) §4.5).
 
 ### Direct sources — datasheets (`sources/datasheets/`)
 
@@ -92,7 +92,7 @@ The board actually used in this build. See [`sources/seeed-flex/flex.md`](source
 |---|---|
 | `esp32-p4-series-datasheet-v0.7.pdf` | ESP32-P4 series datasheet, pre-release v0.7: pin functions, strapping, electrical specs |
 | `tlv320aic3104-datasheet.pdf` | TLV320AIC3104 Rev. G: the XVF3800 board's audio codec — the chip at I2C 0x18 behind the dormant address collision |
-| `tpa3139d2.pdf` | TPA3139D2 (TI SLOS810A, 10 pp, 3,189,892 B, %PDF verified): the Flex board's amp — 10-W stereo Class-D, 3.5–14.4 V. Only one speaker is brought out on the Flex (2-pin JST), so it drives one speaker in practice; whether it is wired PBTL or single-channel BTL is UNVERIFIED (no Flex schematic published). |
+| `tpa3139d2.pdf` | TPA3139D2 (TI SLOS810A, 41 pp, 3,189,892 B, %PDF verified): the Flex board's amp — 10-W stereo Class-D, 3.5–14.4 V. Only one speaker is brought out on the Flex (2-pin JST), so it drives one speaker in practice; whether it is wired PBTL or single-channel BTL is UNVERIFIED (no Flex schematic published). |
 | `sy7200a-datasheet.pdf` | SY7200A Rev. 1.0: display backlight boost LED driver — EN/PWM dimming input, 20 kHz–1 MHz dimming range (validates 25 kHz LEDC PWM on GPIO20) |
 | `xvf3800-datasheet-v3.2.1.md` | **Text extraction, not the binary PDF** (see note below). Full v3.2.1 content: voice pipeline, 60-pin QF60B pin table, MCLK internal vs external, I2S slave timing, I2C address 0x2C, boot modes, DFU, package |
 
@@ -136,14 +136,15 @@ git submodule update --init --recursive
 ## Pointers
 
 - **[PINOUTS.md](PINOUTS.md)** — pin-by-pin tables (§1 P4C5 headers, §2 SC2336 single-connection note, §3 LCD + adapter, §4 reSpeaker Flex 20-pin header, XIAO pads, and 24-pin FPC mic interface, §5 MAX98357, §6 speakers + power) and reference images.
+- **[PINOUT_REVIEW_SUMMARY.md](PINOUT_REVIEW_SUMMARY.md)** — independent pinout review summary documenting every verified discrepancy, correction, and authoritative vendor source citation across all user-written docs.
 - **[sources/SOURCES.md](sources/SOURCES.md)** — index of every direct source in this repo, with sizes and what each file is useful for.
 - **Research repo (local-only, NOT included here):** `~/workspace/esp32-ai-assistant` — wiring guide, draft Xiaozhi board port, and the pinout audits. Path only; it is not part of this repo.
 
 ## Key wiring verdicts (brief)
 
-- I2S1 shared bus, **XVF3800 master, P4 slave, 48 kHz, 32-bit stereo**: BCLK GPIO27 (in), WS GPIO28 (in), TX GPIO30 (out), RX GPIO29 (in). P4 resamples 48 kHz ↔ 16 kHz for Xiaozhi. Clock direction is bench-verified by the MakerGuides Flex tutorial but conflicts with the Flex firmware repo's "slave" label — confirm on the bench (P4 slave first; BCLK/LRCK must be present on the bus).
-- TX GPIO30 fans out to XVF3800 DATA0 (AEC reference) and MAX98357 DIN; mic XVF3800 DATA1 → GPIO29.
-- MCLK (Flex header pin 1): **an output from the XVF3800 — do not drive it from the P4.** Frequency UNVERIFIED (12.288 MHz inferred from 48 kHz × 256).
+- I2S1 shared bus, **XVF3800 master, P4 slave, 32-bit stereo**: BCLK GPIO27 (in), WS GPIO28 (in), TX GPIO30 (out), RX GPIO29 (in). `reSpeaker_Flex` Issues #1 and #2 confirm XVF3800 is master across all Flex I2S firmwares; confirm on the bench whether `l16k2ch_v1.0.4` clocks at `16 kHz` (`1.024 MHz` BCLK, measured in Issue #2 on `l48k2ch_v1.0.4`) or `48 kHz` (`3.072 MHz` BCLK, observed on factory Circular units) — resample 48 ↔ 16 kHz (`3:1` / `1:3`) only if 48 kHz.
+- TX GPIO30 fans out to XVF3800 DATA0 (AEC reference) and MAX98357 DIN; mic XVF3800 DATA1 → GPIO29 (`ch0` = comms AEC, `ch1` = ASR).
+- MCLK (Flex 20-pin header `U1` pin 1, `X1D11`): **active 24.576 MHz output from the XVF3800** (measured in `reSpeaker_Flex` Issue #2) — do not drive it from the P4; leave unconnected.
 - XVF3800 reset exists on this board: XIAO D2 pad (GPIO3, active low, never held low at boot) or the RST button. Safe Mode: hold the **Boot** button while powering on (there is no Mute button on the Flex).
 - Shared I2C GPIO7 SDA / GPIO8 SCL: touch 0x68, XVF3800 0x2C, camera 0x30; 0x18 is a dormant ES8311 + AIC3104 collision — never address 0x18.
 - Flex onboard amp (TPA3139D2) drives **one** speaker only via its JST connector, so the dual MAX98357 is still needed for two-speaker stereo. The 3.5 mm jack mutes the JST speaker when both are connected.
