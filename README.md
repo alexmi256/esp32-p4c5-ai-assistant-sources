@@ -39,7 +39,7 @@ An earlier claim that the XIAO pads "aren't a connection point" was wrong. The X
 - **J3 is preferred** for P4 wiring: standard 2.54 mm header, all signals including +5 V / SPI / VDDIO / GND in one connector, mechanically robust.
 - The XIAO pads are usable and equivalent for the I2S/I2C nets (D6–D9 = DATA1/DATA0/LRCK/BCLK, D4/D5 = I2C SDA/SCL, D10 = MCLK).
 - **NEVER wire both connectors to different P4 GPIOs** — same net means shorted GPIOs.
-- **D2 IS the XVF3800 hardware reset on this board** (XIAO GPIO3, active low). An earlier note said D2 was a spare GPIO and no reset existed — that was true of the USB 4-mic array board and is wrong for the Flex. A host GPIO may drive D2 low to reset the XVF3800, but never hold it low at boot: GPIO3 is an ESP32-S3 strapping pin (JTAG source select). The Flex also has a physical RST button and a Boot button (hold at power-on = Safe Mode).
+- **D2 IS the XVF3800 hardware reset on this board** (XIAO GPIO3, active low). An earlier note said D2 was a spare GPIO and no reset existed — that was wrong for the Flex. A host GPIO may drive D2 low to reset the XVF3800, but never hold it low at boot: GPIO3 is an ESP32-S3 strapping pin (JTAG source select). The Flex also has a physical RST button and a Boot button (hold at power-on = Safe Mode).
 
 ## Scope note: the bundle plugs together
 
@@ -62,14 +62,12 @@ The ESP32-P4C5, the LCD, the LCD driver/converter board, and the camera each hav
 | [osptek/devboard-esp32p4c5_module](https://github.com/osptek/devboard-esp32p4c5_module) | `20bc0556c04c3be807d747d33757eceb220cfb64` | `vendor/osptek-esp32p4c5` | P4C5 schematic V1.5 — the authoritative pinout; user guide; SC2336 spec and datasheet; board front/back images |
 | [osptek/display-tft-10.1inch-800x1280](https://github.com/osptek/display-tft-10.1inch-800x1280) | `52a7344960dc2204e95c46bdbadd5bfa8ce9f7c2` | `vendor/osptek-display-10.1inch` | JD9366TC datasheet; panel datasheet; adapter schematic V1.1; IDF5/IDF6 JD9366 examples (incl. `esp_lcd_touch_jd9366`) |
 | [osptek/accessory-camera-mipi-sc2336](https://github.com/osptek/accessory-camera-mipi-sc2336) | `9f51a2187531e17b389faa72572a3316d6f6208d` | `vendor/osptek-camera-sc2336` | SC2336 camera module + demo; camera adapter schematic |
-| [respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY) | `c410f94ba366ebb7eab0db27d8f309b072d8a203` | `vendor/respeaker-xvf3800` | ⚠ **Wrong board's repo — swap pending.** This is the USB 4-mic array's firmware repo, kept for now because the connector used for GitHub pushes cannot create submodule gitlinks. The Flex firmware lives in [respeaker/reSpeaker_Flex](https://github.com/respeaker/reSpeaker_Flex) (`xmos_firmwares/i2s/v1.0.4/respeaker_flex_i2s_l16k2ch_v1.0.4.bin` for this build); swap the submodule with local git (see the note below) and do **not** flash any USB-array firmware onto the Flex. |
+| [respeaker/reSpeaker_Flex](https://github.com/respeaker/reSpeaker_Flex) | `99a5047129c158beb655daf5f38b325ebef0974a` | `vendor/respeaker-xvf3800` | Flex firmware repo (`xmos_firmwares/i2s/v1.0.4/respeaker_flex_i2s_l16k2ch_v1.0.4.bin` for this build — I2S, linear geometry, 16 kHz pipeline, 2 channels). **Do not flash any USB firmware onto the Flex** — it disables the I2S path. The submodule is swapped to this repo by `decode-files.sh` on the `flex-only-cleanup` branch (the GitHub connector cannot create submodule gitlinks, so the swap lands in the follow-up commit, not the branch's first commit). |
 | [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32) | `64fce182127080bcb7854c13206dc37a60ccd217` | `vendor/xiaozhi-esp32` | Xiaozhi firmware; custom-board guide (`docs/custom-board.md`); closest P4 boards (Waveshare P4 WiFi6 touch LCD, P4 Function EV board, Seeed XIAO ESP32-S3 + XVF3800) |
 | [osptek/esp32-p4c5-core-board](https://github.com/osptek/esp32-p4c5-core-board) | `72eec71bc2dfc9ac94ae81fda6e32a6a10c31cca` | `vendor/osptek-esp32p4c5-core-board` | Core-module details (GPIO14–19, GPIO54) |
 | [formatBCE/Respeaker-XVF3800-ESPHome-integration](https://github.com/formatBCE/Respeaker-XVF3800-ESPHome-integration) | `1840fd2bfe6df7c94f2f1b9e155f12d080bb5284` | `vendor/respeaker-xvf3800-esphome` | ESPHome XVF3800 config; the source that verified the 0x18 collision (AIC3104 on the host I2C bus via XIAO GPIO5/6 = J3-5/6) |
 
 Deliberately **not** added as submodules: the Waveshare ESP32-P4 platform (referenced for its `16_video_lcd_display` example) and the xiaozhi forks [hairift/Riri-Boneka-v1.1-main](https://github.com/hairift/riri-boneka-v1.1-main) and [Liwuyuee/xiaozhi-esp32-local](https://github.com/liwuyuee/xiaozhi-esp32-local) — each is a single-README reference in the research repo, not a source this build depends on.
-
-**Submodule / binary follow-ups (not in this PR):** the connector that pushes to GitHub handles text files only — it cannot create submodule gitlinks or upload binaries. So the `respeaker-xvf3800` submodule still points at the USB-array repo until someone swaps it with local git (`git submodule` remove/add of [respeaker/reSpeaker_Flex](https://github.com/respeaker/reSpeaker_Flex), then push from a PC), the `lm48511-datasheet.pdf` still sits in `sources/datasheets/` (wrong board's amp — the Flex amp is the TPA3139D2, linked below, no binary fetched yet), and `docs/images/xvf3800-pinout.jpg` / `xvf3800-gpio-sk.png` still show the USB-array board (the 20-pin header layout is identical — see [PINOUTS.md](PINOUTS.md) §4 — but the board is not). None of those change any pin or firmware fact in the documents; they are flagged here so nobody mistakes them for Flex sources.
 
 ### Direct sources — Adafruit MAX98357 learn guide (`sources/adafruit-max98357/`)
 
@@ -86,20 +84,7 @@ The amp has no vendor git repo, so the guide pages are copied here as text extra
 
 ### Direct sources — Seeed reSpeaker Flex wiki + product page (`sources/seeed-flex/`)
 
-The board actually used in this build. See [`sources/seeed-flex/flex.md`](sources/seeed-flex/flex.md) for the sourced summary: split core + linear array on a 24-pin FPC, TPA3139D2 amp, 20-pin host header (same signals as the USB array's J3), XIAO D2 = reset, I2S firmware `respeaker_flex_i2s_l16k2ch_v1.0.4.bin` in [respeaker/reSpeaker_Flex](https://github.com/respeaker/reSpeaker_Flex), Safe Mode via the Boot button, and the I2S clock-direction conflict (Flex repo labels its I2S images "slave" and Seeed's test sketch sets the host to master; bench evidence says the XVF3800 drives the bus at 48 kHz — see [PINOUTS.md](PINOUTS.md) §4.4).
-
-### Direct sources — Seeed reSpeaker XVF3800 USB array wiki + product page (`sources/seeed-xvf3800/`) — superseded, retained for comparison
-
-These document the **wrong board** (the USB 4-mic array, p-6488) and are kept only because the 20-pin host header on that board carries the same XMOS signals as the Flex header — the comparison is what proved the header identical. Do not use them for firmware, amp, buttons, LEDs, or XIAO D2: all of those differ on the Flex.
-
-| File | Useful for |
-|---|---|
-| `xvf3800-introduction.md` | Hardware overview (XMOS XVF3800, TLV320AIC3104, LM48511, 12× WS2812), pinout/GPIO table, Safe Mode, DFU flashing, USB vs I2S firmware, Python control |
-| `xiao-i2s.md` | I2S loopback test sketch (XIAO ESP32-S3, 16 kHz stereo 32-bit) — validates the I2S link |
-| `xiaozhi.md` | Flashing I2S firmware; Seeed's Xiaozhi port (shared I2C bus, 0x2C probe, I2C GPIO5/6 on XIAO) — the closest prior art to this project's Xiaozhi board |
-| `muse-gadget.md` | Muse Gadget on XVF3800 + XIAO ESP32-S3; confirms the exact I2S firmware file `respeaker_xvf3800_i2s_slave_v1.0.9_16k.bin` and ESP-IDF v6.0.3 |
-| `home-assistant.md` | ESPHome / Home Assistant voice setup; the XVF3800 needs a 12.288 MHz MCLK but ESPHome cannot generate it, so a special firmware makes the XVF3800 the I2S master — the source that verified the 0x18 AIC3104 collision via the formatBCE config |
-| `product-page.md` | Product page (price was $54.90 at fetch): 4-mic array, 5 m pickup, AEC/beamforming/DoA |
+The board actually used in this build. See [`sources/seeed-flex/flex.md`](sources/seeed-flex/flex.md) for the sourced summary: split core + linear array on a 24-pin FPC, TPA3139D2 amp, 20-pin host header, XIAO D2 = reset, I2S firmware `respeaker_flex_i2s_l16k2ch_v1.0.4.bin` in [respeaker/reSpeaker_Flex](https://github.com/respeaker/reSpeaker_Flex), Safe Mode via the Boot button, and the I2S clock-direction conflict (Flex repo labels its I2S images "slave" and Seeed's test sketch sets the host to master; bench evidence says the XVF3800 drives the bus at 48 kHz — see [PINOUTS.md](PINOUTS.md) §4.5).
 
 ### Direct sources — datasheets (`sources/datasheets/`)
 
@@ -107,8 +92,7 @@ These document the **wrong board** (the USB 4-mic array, p-6488) and are kept on
 |---|---|
 | `esp32-p4-series-datasheet-v0.7.pdf` | ESP32-P4 series datasheet, pre-release v0.7: pin functions, strapping, electrical specs |
 | `tlv320aic3104-datasheet.pdf` | TLV320AIC3104 Rev. G: the XVF3800 board's audio codec — the chip at I2C 0x18 behind the dormant address collision |
-| `lm48511-datasheet.pdf` | LM48511 Rev. K (SNAS416K): the **USB-array** board's 3 W mono Class-D amp with boost converter — **wrong board, retained file; the Flex amp is the TPA3139D2 (row below)** |
-| `tpa3139d2-datasheet` (pointer only, no binary yet) | [TPA3139D2 datasheet, TI SLOS810A](https://www.ti.com/lit/ds/symlink/tpa3139d2.pdf) | The Flex board's amp: 10-W stereo Class-D, 3.5–14.4 V. Only one speaker is brought out on the Flex (2-pin JST), so it drives one speaker in practice; whether it is wired PBTL or single-channel BTL is UNVERIFIED (no Flex schematic published). |
+| `tpa3139d2.pdf` | TPA3139D2 (TI SLOS810A, 10 pp, 3,189,892 B, %PDF verified): the Flex board's amp — 10-W stereo Class-D, 3.5–14.4 V. Only one speaker is brought out on the Flex (2-pin JST), so it drives one speaker in practice; whether it is wired PBTL or single-channel BTL is UNVERIFIED (no Flex schematic published). |
 | `sy7200a-datasheet.pdf` | SY7200A Rev. 1.0: display backlight boost LED driver — EN/PWM dimming input, 20 kHz–1 MHz dimming range (validates 25 kHz LEDC PWM on GPIO20) |
 | `xvf3800-datasheet-v3.2.1.md` | **Text extraction, not the binary PDF** (see note below). Full v3.2.1 content: voice pipeline, 60-pin QF60B pin table, MCLK internal vs external, I2S slave timing, I2C address 0x2C, boot modes, DFU, package |
 
@@ -129,8 +113,9 @@ Copied into this repo (not left inside submodules) so they render in the GitHub 
 |---|---|
 | `esp32-p4c5-board-front.png` | P4C5 board front, labelled ports |
 | `esp32-p4c5-board-back.png` | P4C5 board back |
-| `xvf3800-pinout.jpg` | XVF3800 J3 pinout (Seeed wiki pinout photo) |
-| `xvf3800-gpio-sk.png` | XVF3800 GPIO / silkscreen diagram |
+| `header_pinout.jpg` | Flex core board: 20-pin host header with XMOS GPIO labels, XIAO pads with I2S/I2C labels, SPEAKER JST, 12 V terminal (Seeed Flex wiki) |
+| `pinheader_1.png` | Flex 20-pin header schematic snippet: MCLK/LRCK/DATA0/DATA1/DATA2, I2C SDA/SCL with 4.7 kΩ pull-ups to VDDIO, SPI, 5 V in (Seeed Flex wiki) |
+| `pinheader_2.jpg` | Flex core board overview with the 20-pin header highlighted (Seeed Flex wiki) |
 | `display-adapter-board-schematic.jpg` | BT006 display adapter board schematic (render) |
 | `display-adapter-board-photo-bt008.png` | BT008 adapter board photo (the clearest adapter photo in the display submodule) |
 | `max98357-stereo-pinout.jpg` | Dual MAX98357A stereo board, front and back |
@@ -143,7 +128,7 @@ Files already inside the submodules are **not** duplicated under `sources/` — 
 ## Clone
 
 ```bash
-git clone --recurse-submodules https://github.com/alexmi256/esp32-p4c5-ai-assistant-sources.git
+git clone --recurse-submodules git@github.com:alexmi256/esp32-p4c5-ai-assistant-sources.git
 cd esp32-p4c5-ai-assistant-sources
 git submodule update --init --recursive
 ```

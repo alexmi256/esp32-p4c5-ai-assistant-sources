@@ -65,11 +65,10 @@ unless noted):
   JD9366TC touch / CABC_PWM_OUT / SWRESET.
 - `vendor/osptek-esp32p4c5/docs/ESP32-P4-Camera_Spec.pdf` Ch. 3 and
   `SC2336_Datasheet_V0.7.pdf` — camera module.
-- `docs/images/xvf3800-pinout.jpg` and `docs/images/xvf3800-gpio-sk.png`
-  (Seeed USB-array wiki pinout photo + J3 schematic snippet) — the
-  20-pin header and XIAO pads; the two agree on all 20 header pins,
-  and the header carries the same XMOS signals as the Flex header.
-  The photos show the USB-array board, not the Flex (see §4).
+- `docs/images/header_pinout.jpg`, `docs/images/pinheader_1.png`, and
+  `docs/images/pinheader_2.jpg` (Seeed Flex wiki) — the 20-pin header
+  with XMOS GPIO labels, the header schematic snippet, and the core
+  board overview (see §4, Figures 4–6).
 - [Adafruit MAX98357 learn guide](https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp)
   (Overview; Pinouts – Stereo; I2S Audio FAQ) — amp header and gain.
 - [XMOS XVF3800 Datasheet v3.2.1](https://www.mouser.ca/datasheet/3/1223/1/XVF3800_Device_Datasheet_3_2_1.pdf),
@@ -467,34 +466,32 @@ signals.)
 
 ## 4. reSpeaker Flex XVF3800 Linear-4 (core board + linear mic array)
 
-![reSpeaker XVF3800 pinout](docs/images/xvf3800-pinout.jpg)
+![reSpeaker Flex core board, 20-pin header and XIAO pads](docs/images/header_pinout.jpg)
 
-*Figure 4 — pinout photo of the USB 4-mic array board, NOT the Flex.
-Source: `docs/images/xvf3800-pinout.jpg` (Seeed wiki pinout photo).
-It is kept because the 20-pin host header it labels carries the same
-XMOS signals, in the same positions, as the Flex core board's 20-pin
-header (§4.1) — the middle inset shows the XIAO solder pads; the
-right inset shows the header with XMOS GPIO labels. The board in the
-photo is not the board in this build: the Flex is a split system (see
-below), has no LED ring and no Mute button, and its amp is a
-TPA3139D2. Flex core-board header photos are linked in
-[`sources/seeed-flex/flex.md`](sources/seeed-flex/flex.md); local Flex
-images are a follow-up (binary files cannot be pushed with the text
-only connector used for this repo). Pin 1 of the header is marked
-with a dot on the PCB — verify orientation on the physical board
-before connecting.*
+*Figure 4 — Flex core board: the 20-pin host header with XMOS GPIO
+labels (left inset) and the XIAO solder pads with I2S/I2C labels
+(right inset). Source: `docs/images/header_pinout.jpg` (Seeed Flex
+wiki). The green 2-pin terminal at the left is the 12 V external
+power input; the white 2-pin connector at the top is the SPEAKER JST.
+Pin 1 of the header is marked with a dot on the PCB — verify
+orientation on the physical board before connecting.*
 
-![reSpeaker XVF3800 J3 schematic](docs/images/xvf3800-gpio-sk.png)
+![Flex 20-pin header schematic](docs/images/pinheader_1.png)
 
-*Figure 5 — XVF3800 J3 schematic snippet (Seeed USB-array wiki).
-Source: `docs/images/xvf3800-gpio-sk.png` (local copy in the main
-repo). The two sources agree on all 20 header pins. R72/R73 are the
-4.7 kΩ I2C pull-ups to VDDIO.*
+*Figure 5 — Flex 20-pin header schematic snippet (Seeed Flex wiki).
+Source: `docs/images/pinheader_1.png`. U1 is the 20-pin header: pins
+1/2/3 MCLK/LRCK/DATA0, pins 5/6 I2C SDA/SCL with 4.7 kΩ pull-ups
+(R72/R73) to VDDIO, pin 7 X1D13, pins 9/10 5 V in, pin 11 VDDIO,
+pins 13–16 SPI, pin 18 I2S_DATA2, pin 19 DATA1, pin 20 BCLK. Note
+the snippet labels pin 18 I2S_DATA2 while the Flex header table
+calls X1D34 GPI2 — see the pin 18 note in §4.1.*
 
-Board: reSpeaker Flex XVF3800 Linear-4 (Seeed p-6738). **Not** the
-USB 4-mic array (p-6488) — an earlier version of this document
-described that board, and its firmware, amp, buttons, LEDs, and XIAO
-D2 mapping must not be carried across. The Flex is a **split system**:
+![Flex core board overview](docs/images/pinheader_2.jpg)
+
+*Figure 6 — Flex core board overview with the 20-pin header
+highlighted (Seeed Flex wiki). Source: `docs/images/pinheader_2.jpg`.*
+
+Board: reSpeaker Flex XVF3800 Linear-4 (Seeed p-6738). The Flex is a **split system**:
 a core board holding the XMOS XVF3800, the TLV320AIC3104 codec, and a
 TPA3139D2 Class-D amp, plus a **separate linear mic array board**
 joined by a 24-pin FPC cable (§4.4). The array carries 4× PDM MEMS
@@ -513,8 +510,7 @@ Firmware (flash **before** wiring I2S):
 (`xmos_firmwares/i2s/v1.0.4/`; circular equivalents are the `c…`
 files). Flash with `dfu-util` over the XMOS USB-C port (the one near
 the RST button). **Do not flash any USB firmware** — it disables the
-I2S path entirely — and **do not flash USB-array firmware onto the
-Flex** (different board, different mic geometry). DFU trap: I2S
+I2S path entirely. DFU trap: I2S
 firmware supports only I2C DFU, so reflashing later requires Safe Mode
 (hold the **Boot** button while powering on — there is no Mute button
 on the Flex).
@@ -540,10 +536,7 @@ Pin 1 is marked with a dot on the PCB — verify orientation on the
 physical board before connecting. The XVF3800 is the I2S **master**
 (see the clock-direction note above), bus **48 kHz, 32-bit stereo
 slots**; the P4 is the slave. (I2S0 is hard-wired to the on-board
-ES8311 on GPIO9–13, so I2S1 is used here.) The header carries the
-same XMOS signals in the same positions as the USB array's J3 — the
-comparison is what proved it — but the clock directions are inverted
-relative to the USB-array document this section replaces.
+ES8311 on GPIO9–13, so I2S1 is used here.)
 
 | Pin | Signal | Direction / function | Voltage | Notes |
 |---|---|---|---|---|
@@ -564,7 +557,7 @@ relative to the USB-array document this section replaces.
 | 15 | SPI_CLK | Unused | 3.3 V | Leave unconnected. XMOS GPIO X0D10. |
 | 16 | SPI_CS_N | Unused | 3.3 V | Leave unconnected. XMOS GPIO X0D00. |
 | 17 | GND | Ground | 0 V | — |
-| 18 | I2S_DATA2 / GPI2 | **Disputed — UNVERIFIED.** XMOS GPIO X1D34. | 3.3 V | **Leave unconnected.** The USB-array docs call X1D34 DATA2, an output feeding the internal DAC; the Flex header table calls it GPI2, an input. No Flex schematic is published to settle it. Either way it is not a host connection. |
+| 18 | I2S_DATA2 / GPI2 | **Disputed — UNVERIFIED.** XMOS GPIO X1D34. | 3.3 V | **Leave unconnected.** The Flex header table calls X1D34 GPI2, an input, but the Flex wiki's own header schematic snippet (Figure 5) labels pin 18 I2S_DATA2, an output feeding the internal DAC. The two Flex sources disagree; no Flex schematic is published to settle it. Either way it is not a host connection. |
 | 19 | I2S_DATA1 | Out — processed mic stream to P4 | 3.3 V | → P4 **GPIO29** (J2-30). Left slot = mono mic. XMOS GPIO X1D22. |
 | 20 | I2S_BCLK | **Out — bit clock from the XVF3800** | 3.3 V | → P4 **GPIO27** (J2-32). 3.072 MHz @ 48 kHz, 32-bit stereo. XMOS GPIO X1D10. Shared with MAX98357 BCLK. |
 
@@ -590,7 +583,7 @@ so that would short those GPIOs together (and a fitted XIAO would
 contend on the same nets). Pick one connector. A 4-pin header next to
 the XIAO footprint breaks out GND, D3, D2, D0.
 
-Pad labels are as printed in the pinout photo (middle inset). "D#"
+Pad labels are as printed in the pinout photo (Figure 4, right inset). "D#"
 numbers are the XIAO-footprint pad numbers used in Seeed docs; the
 XIAO-side GPIO numbers below are the standard XIAO ESP32-S3 numbers.
 
@@ -598,7 +591,7 @@ XIAO-side GPIO numbers below are the standard XIAO ESP32-S3 numbers.
 |---|---|---|---|---|---|
 | XIAO_D0 (D0) | Spare XIAO GPIO | None (spare) | XIAO GPIO1 | 3.3 V | Plain spare XIAO GPIO (ADC1; usable for a push-button to GND with internal pull-up). |
 | XIAO_D1 (D1) | Spare XIAO GPIO | None (spare) | XIAO GPIO2 | 3.3 V | Presumably spare — **no source mentions D1 on the Flex at all; UNVERIFIED.** Do not rely on it until checked on the board. |
-| XIAO_D2 (D2) | **XVF3800 hardware reset** | None (reset line) | XIAO GPIO3, **active low** | 3.3 V | **D2 IS RST on the Flex.** Drive low to reset the XVF3800 (a clear-configuration sketch pulses it low). **Never hold it low at boot** — GPIO3 is an ESP32-S3 strapping pin (JTAG source select). Which XVF3800 pin the reset line lands on is not stated in any source (presumably RST_N — UNVERIFIED). An earlier note said D2 was a spare GPIO with no reset — that was the USB-array board, not this one. |
+| XIAO_D2 (D2) | **XVF3800 hardware reset** | None (reset line) | XIAO GPIO3, **active low** | 3.3 V | **D2 IS RST on the Flex.** Drive low to reset the XVF3800 (a clear-configuration sketch pulses it low). **Never hold it low at boot** — GPIO3 is an ESP32-S3 strapping pin (JTAG source select). Which XVF3800 pin the reset line lands on is not stated in any source (presumably RST_N — UNVERIFIED). An earlier note said D2 was a spare GPIO with no reset — that was wrong for the Flex. |
 | XIAO_D3 (D3) | Spare XIAO GPIO | None (spare) | XIAO GPIO4 | 3.3 V | Plain spare XIAO GPIO (ADC1; free for a sensor or relay). |
 | I2C_SDA (D4) | I2C data | **Pin 5** | In/out — I2C, addr 0x2C | 3.3 V | Same net as pin 5. XIAO GPIO5. |
 | I2C_SCL (D5) | I2C clock | **Pin 6** | In/out — I2C | 3.3 V | Same net as pin 6. XIAO GPIO6. |
@@ -611,15 +604,13 @@ XIAO-side GPIO numbers below are the standard XIAO ESP32-S3 numbers.
 | GND | Ground | **Pins 4/8/12/17** | Ground | 0 V | Same ground. |
 | 3.3V | VDDIO out | **Pin 11** | **3.3 V OUT — never an input** | 3.3 V out | Same net as pin 11 VDDIO. Do not feed 3.3 V in here. |
 
-Note: the pinout photo's right-inset labels the header with XMOS
+Note: in Figure 4, the left inset labels the header with XMOS
 GPIO names (X1D11 = MCLK, X1D01 = LRCK, X1D00 = DATA0, X0D38 = SDA,
 X0D37 = SCL, X1D34 = DATA2, X1D22 = DATA1, X1D10 = BCLK, X0D39/X0D11/
 X0D10/X0D00 = SPI, X1D13 = spare) — the same header, board rotated
-180°. The photo's middle inset prints one label as "I2S_DATAQ" where
-"I2S_DATA0" is meant (the "0" renders like a "Q"). **That photo is of
-the USB-array board; the XMOS labels are the same on the Flex, but the
-D2 note in the old caption ("NOT RST") is reversed for the Flex —
-see the D2 row above.**
+180° relative to the main photo. The right inset labels the XIAO pads
+(I2S_BCLK, I2S_LRCK, I2S_DATA0, I2S_DATA1, I2C_SDA, I2C_SCL, MCLK,
+5V, GND, 3V3, XIAO_D0–D3).
 
 ### 4.3 Other Flex connectors and controls
 
@@ -633,7 +624,7 @@ see the D2 row above.**
 | USB-C port (XIAO side, if a XIAO is fitted) | XIAO ESP32-S3 USB | 5 V | Do NOT use for XVF3800 DFU. (No XIAO is fitted in the recommended build.) |
 | RST button | Hardware reset for the XVF3800 | — | Restarts the chip, like a full power cycle. |
 | SafeMode (Boot) button | Hold while powering on = **Safe Mode** | — | The only way back to USB DFU after I2S firmware is flashed. There is **no Mute button** on the Flex. |
-| PWR LED | Green power-on indicator | — | The only onboard LED. There is **no WS2812 LED ring** on the Flex core board (the USB array's 12-LED ring does not exist here), so no DoA light display; the XIAO's own user LED is on GPIO21. |
+| PWR LED | Green power-on indicator | — | The only onboard LED. There is **no WS2812 LED ring** on the Flex core board, so no DoA light display; the XIAO's own user LED is on GPIO21. |
 | XTAG4 debug pads | XMOS debug | — | Reserved pad, not soldered at the factory. Not used in this build. |
 | Mics | 4× PDM MEMS, 33 mm linear spacing, ~180° front pickup with rear suppression | — | On the **separate array board**, joined by the 24-pin FPC (§4.4). Keep the mic inlets facing the user; mechanically isolate speaker enclosures from the array board (structure-borne vibration is not in the far-end reference, so AEC cannot remove it). |
 
@@ -816,8 +807,7 @@ channel (absolute maximum, not a continuous design target).
    If XVF3800 I2C is left unwired, expect 0x18/0x30/0x68 and **no
    0x2C** — do not misread that as a fault.
 6. D2-pad continuity on the Flex (expect continuity to the XVF3800
-   reset net / RST button — the opposite of the USB-array board, where
-   it was open).
+   reset net / RST button).
 7. Header pin-11 VDDIO voltage with the board powered over USB-C: expect ~3.3 V.
 8. Bench current measurement (P4C5+LCD+camera, XVF3800) to confirm the
    5 V / 3 A recommendation.

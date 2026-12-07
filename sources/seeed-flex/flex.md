@@ -8,28 +8,28 @@ against the Seeed wiki's images and text.
 
 ## What it is
 
-The board actually used in this build — **not** the reSpeaker XVF3800 USB
-4-mic array (Seeed p-6488) that an earlier version of this repo described.
+The board actually used in this build.
 
 - Product: [reSpeaker Flex XVF3800 Linear-4](https://www.seeedstudio.com/reSpeaker-Flex-XVF3800-Linear-4-p-6738.html) (no-XIAO SKU 100099135; with XIAO ESP32S3: 100026178; circular variants: 100005504 / 100070894). Price $54.90 at fetch.
 - Split system: a **core board** (XMOS XVF3800, TLV320AIC3104 codec, TPA3139D2 Class-D amp, all connectors) plus a **separate mic array board** joined by a 24-pin FPC cable (0.5 mm pitch, locking latch, 20 cm cable included).
 - Linear array: 4× PDM MEMS microphones, 33 mm spacing, ~180° front pickup with rear suppression. Circular array: 44 mm spacing, 360° omnidirectional. Both use the same core board; the firmware file differs (`l` vs `c`).
 - Wiki: [Getting Started with reSpeaker Flex](https://wiki.seeedstudio.com/respeaker_flex_introduction/) and [Getting Started with reSpeaker Flex with XIAO ESP32S3](https://wiki.seeedstudio.com/respeaker_flex_xiao_introduction/).
 
-## 20-pin host header — same signals as the USB array's J3
+## 20-pin host header
 
-2×10, 2.54 mm. Same XMOS signal on every pin as the USB array's J3
-(MCLK X1D11, LRCK X1D01, DATA0 X1D00, SDA X0D38, SCL X0D37, SPI
-X0D39/X0D11/X0D10/X0D00, DATA1 X1D22, BCLK X1D10, 5 V, VDDIO, GNDs) —
-which is why the two boards look interchangeable. Two differences:
+2×10, 2.54 mm. XMOS signals on every pin (MCLK X1D11, LRCK X1D01,
+DATA0 X1D00, SDA X0D38, SCL X0D37, SPI
+X0D39/X0D11/X0D10/X0D00, DATA1 X1D22, BCLK X1D10, 5 V, VDDIO, GNDs).
+Two things to know before wiring:
 
-- **Clock direction is inverted relative to the USB-array document.**
-  Pins 1 (MCLK), 2 (LRCK) and 20 (BCLK) are outputs from the XVF3800
-  on the Flex. See the clock-direction note in PINOUTS.md §4.5.
-- **Pin 18 (X1D34) is disputed:** the USB-array docs call it DATA2
-  (output to the internal DAC); the Flex header table calls it GPI2
-  (input). No Flex schematic is published. Leave it unconnected either
-  way.
+- **Clock direction:** pins 1 (MCLK), 2 (LRCK) and 20 (BCLK) are
+  outputs from the XVF3800 on the Flex — the XVF3800 is the I2S
+  master, the host is the slave. See the clock-direction note in
+  PINOUTS.md §4.5.
+- **Pin 18 (X1D34) is disputed:** the Flex header table calls it GPI2
+  (input), but the Flex wiki's header schematic snippet labels it
+  I2S_DATA2 (output to the internal DAC). No Flex schematic is
+  published. Leave it unconnected either way.
 
 ## XIAO footprint — D2 IS reset on the Flex
 
@@ -49,8 +49,7 @@ which is why the two boards look interchangeable. Two differences:
   (`l` = linear, `16k` = pipeline rate, `2ch` = channels). Circular
   equivalent: `respeaker_flex_i2s_c16k2ch_v1.0.4.bin`. Older flat files
   (v1.0.0 / v1.0.3, 16k and 48k, `c` and `l`) are in `xmos_firmwares/i2s/`.
-- **Do not flash USB-array firmware onto the Flex**, and do not flash
-  any USB firmware for I2S use (it disables the I2S path).
+- **Do not flash any USB firmware for I2S use** (it disables the I2S path).
 - Flash: `dfu-util -R -e -a 1 -D <file>` on the XMOS USB-C port (near the
   RST button). I2S firmware supports I2C DFU only; USB firmware USB DFU
   only; Safe Mode firmware (factory partition) supports both.
@@ -88,8 +87,8 @@ which is why the two boards look interchangeable. Two differences:
 - Power: 5 V via USB-C, PH2.0 locking host port, or header pins 9/10 (one 5 V input at a time); **12 V via the 2-pin external power terminal (P1 priority)** for full 10 W output. 12 V + USB-C simultaneously is supported and tested. At 5 V the TPA3139D2 delivers far less than 10 W — whether 5 V suffices for 3 W / 8 Ω speakers through the Flex amp is UNVERIFIED.
 - 3.5 mm jack: headphone output from the AIC3104. **Verified for the Flex: with both the jack and the JST speaker connected, audio plays only through the 3.5 mm jack.**
 - Buttons: **RST** (hardware reset) + **SafeMode/Boot** (hold at power-on for Safe Mode). **No Mute button, no hardware mic-mute button.**
-- LEDs: **no WS2812 ring** on the core board (the USB array's 12-LED DoA ring does not exist here). Only a green PWR LED (plus the XIAO's user LED on GPIO21).
-- I2C addresses are the same as the USB array: XVF3800 at **0x2C**, TLV320AIC3104 at **0x18** (the dormant 0x18 collision with the P4C5's ES8311 is unchanged).
+- LEDs: **no WS2812 ring** on the core board. Only a green PWR LED (plus the XIAO's user LED on GPIO21).
+- I2C addresses: XVF3800 at **0x2C**, TLV320AIC3104 at **0x18** (the dormant 0x18 collision with the P4C5's ES8311 — both chips answer at 0x18 on the shared bus).
 
 ## 24-pin FPC mic interface
 

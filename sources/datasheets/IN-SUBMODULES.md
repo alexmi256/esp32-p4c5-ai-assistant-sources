@@ -45,16 +45,15 @@ slightly — the file paths inside each submodule are the stable part.
 
 ## XVF3800 firmware, DFU guide, host control
 
-- Submodule: `respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY`
-- Files: `xmos_firmwares/i2s/readme.md`, `xmos_firmwares/dfu_guide.md`,
-  `xmos_firmwares/i2s/*.bin` (including
-  `respeaker_xvf3800_i2s_slave_v1.0.9_16k.bin`, the firmware this project
-  flashes), `host_control/README.md`, `python_control/xvf_host.py`.
+- Submodule: `respeaker/reSpeaker_Flex`
+- Files: `xmos_firmwares/` (firmware README plus `i2s/v1.0.4/*.bin`,
+  including `respeaker_flex_i2s_l16k2ch_v1.0.4.bin`, the firmware this
+  project flashes; `usb/` holds the USB variants), `python_control/`.
 
 ## Datasheets added directly (not in any submodule)
 
 The files actually present under `sources/datasheets/` are the ones with no
 submodule home: XMOS XVF3800 datasheet v3.2.1 (text extraction — binary PDF
 was bot-blocked, see that file's header), ESP32-P4 Series Datasheet v0.7,
-TI TLV320AIC3104 (Rev. G), TI LM48511 (Rev. K, SNAS416K), Silergy SY7200A
+TI TLV320AIC3104 (Rev. G), TI TPA3139D2 (SLOS810A), Silergy SY7200A
 (Rev. 1.0).
