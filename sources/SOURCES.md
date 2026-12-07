@@ -25,7 +25,22 @@ The amp has no vendor git repo, so the guide pages are copied here as text.
 | `i2s-audio-faq.md` | https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp/i2s-audio-faq | 4,700 B | I2S audio FAQ (mostly Raspberry Pi / ALSA; limited relevance to ESP32) |
 | `downloads.md` | https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp/downloads | 3,447 B | Links to the EagleCAD PCB files on GitHub, Fritzing parts, and schematic/fab prints (mono and stereo) |
 
-## Seeed reSpeaker XVF3800 wiki + product page — `sources/seeed-xvf3800/`
+## Seeed reSpeaker Flex wiki + product page — `sources/seeed-flex/`
+
+The board actually used in this build. The Flex wiki's pinout tables
+are images, not text, so this folder holds a sourced summary rather
+than full page extractions.
+
+| File | Source URL | Size | Useful for |
+| --- | --- | --- | --- |
+| `flex.md` | https://wiki.seeedstudio.com/respeaker_flex_introduction/ , https://wiki.seeedstudio.com/respeaker_flex_xiao_introduction/ , https://github.com/respeaker/reSpeaker_Flex , https://www.makerguides.com/voice-assistant-respeaker-flex-xvf3800-and-xiao-esp32s3/ | — | Split core + linear array, 20-pin header, XIAO D2 = reset, I2S firmware `respeaker_flex_i2s_l16k2ch_v1.0.4.bin`, clock-direction conflict (repo "slave" label vs bench evidence for XVF3800 master @ 48 kHz), TPA3139D2 amp, 12 V terminal, Boot-button Safe Mode, no LED ring / no Mute button |
+
+## Seeed reSpeaker XVF3800 USB array wiki + product page — `sources/seeed-xvf3800/` — superseded, retained for comparison
+
+These document the **wrong board** (USB 4-mic array, p-6488). Kept only
+because the 20-pin host header on that board carries the same XMOS
+signals as the Flex header. Do not use them for firmware, amp, buttons,
+LEDs, or XIAO D2.
 
 | File | Source URL | Size | Useful for |
 | --- | --- | --- | --- |
@@ -43,7 +58,8 @@ The amp has no vendor git repo, so the guide pages are copied here as text.
 | `xvf3800-datasheet-v3.2.1.md` | https://www.mouser.ca/datasheet/3/1223/1/XVF3800_Device_Datasheet_3_2_1.pdf | 39,035 B | **Text extraction, not the binary PDF** (see note below). Full v3.2.1 content: voice pipeline, 60-pin QF60B pin table, MCLK/internal vs external, I2S slave timing, I2C address 0x2C, boot modes, DFU, package |
 | `esp32-p4-series-datasheet-v0.7.pdf` | https://www.espressif.com/sites/default/files/documentation/esp32-p4_datasheet_en.pdf (same document as the Mouser link in the research repo) | 1,576,185 B, 102 pp, %PDF verified | ESP32-P4 series datasheet, pre-release v0.7: pin functions, strapping, electrical specs |
 | `tlv320aic3104-datasheet.pdf` | https://www.ti.com/lit/ds/symlink/tlv320aic3104.pdf (TI) | 3,189,462 B, 103 pp, %PDF verified | TLV320AIC3104 Rev. G (SLAS510G, Feb 2021): the XVF3800 board's audio codec — the chip at I2C 0x18 behind the dormant address collision |
-| `lm48511-datasheet.pdf` | https://www.ti.com/lit/ds/symlink/lm48511.pdf (TI) | 690,569 B, 28 pp, %PDF verified | LM48511 Rev. K (SNAS416K, Nov 2019): the XVF3800 board's 3 W mono Class-D amp with boost converter |
+| `lm48511-datasheet.pdf` | https://www.ti.com/lit/ds/symlink/lm48511.pdf (TI) | 690,569 B, 28 pp, %PDF verified | LM48511 Rev. K (SNAS416K, Nov 2019): the **USB-array** board's 3 W mono Class-D amp — **wrong board, retained file; the Flex amp is the TPA3139D2 (pointer row below)** |
+| `tpa3139d2-datasheet` (pointer only, no binary yet) | https://www.ti.com/lit/ds/symlink/tpa3139d2.pdf (TI, SLOS810A) | — | The Flex board's amp: 10-W stereo Class-D, 3.5–14.4 V. Only one speaker is brought out on the Flex, so it drives one speaker in practice; PBTL vs single-channel BTL is UNVERIFIED (no Flex schematic published) |
 | `sy7200a-datasheet.pdf` | https://assets.hkeqgoo.com/products/silergy/sy7200aabc/documents/sy7200aabc_datasheet.pdf (Silergy via distributor mirror) | 609,968 B, 10 pp, %PDF verified | SY7200A Rev. 1.0: display backlight boost LED driver — EN/PWM dimming input, 20 kHz–1 MHz dimming range (validates 25 kHz LEDC PWM on GPIO20) |
 | `IN-SUBMODULES.md` | Local pointer file | 2,755 B | Large PDFs NOT duplicated here because they ride inside the submodules: P4C5 schematic V1.5, SC2336 datasheet, JD9366TC datasheet, adapter schematics, XVF3800 firmware |
 

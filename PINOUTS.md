@@ -1,8 +1,8 @@
 # Pinouts — ESP32-P4C5 AI Assistant
 
 Reference pinout for this repo: OSPTEK ESP32-P4C5 +
-SC2336 camera + 10.1" MIPI-DSI LCD (JD9366TC touch) + reSpeaker XMOS
-XVF3800 4-mic array + Adafruit MAX98357 stereo I2S amp + 2× 3 W / 8 Ω
+SC2336 camera + 10.1" MIPI-DSI LCD (JD9366TC touch) + reSpeaker Flex
+XVF3800 Linear-4 + Adafruit MAX98357 stereo I2S amp + 2× 3 W / 8 Ω
 speakers, running xiaozhi-esp32.
 
 ## How to read this document
@@ -48,7 +48,7 @@ jumper wires to the P4C5 that carry software-controlled backlight (and
 the optional touch/reset/tearing signals). J3 gets its own full table
 in §3.3 below — it is the only bundle link you wire by hand. Everything
 else in this document that is a full pin-by-pin table is a header you
-actually wire to (P4C5 J2/J4, XVF3800 J3 and XIAO pads, MAX98357
+actually wire to (P4C5 J2/J4, Flex 20-pin header and XIAO pads, MAX98357
 header) or a reference for a single plug-in cable (P4C5 J6).
 
 ## Sources
@@ -66,8 +66,10 @@ unless noted):
 - `vendor/osptek-esp32p4c5/docs/ESP32-P4-Camera_Spec.pdf` Ch. 3 and
   `SC2336_Datasheet_V0.7.pdf` — camera module.
 - `docs/images/xvf3800-pinout.jpg` and `docs/images/xvf3800-gpio-sk.png`
-  (Seeed wiki pinout photo + J3 schematic snippet) — XVF3800 J3 and
-  XIAO pads; the two agree on all 20 J3 pins.
+  (Seeed USB-array wiki pinout photo + J3 schematic snippet) — the
+  20-pin header and XIAO pads; the two agree on all 20 header pins,
+  and the header carries the same XMOS signals as the Flex header.
+  The photos show the USB-array board, not the Flex (see §4).
 - [Adafruit MAX98357 learn guide](https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp)
   (Overview; Pinouts – Stereo; I2S Audio FAQ) — amp header and gain.
 - [XMOS XVF3800 Datasheet v3.2.1](https://www.mouser.ca/datasheet/3/1223/1/XVF3800_Device_Datasheet_3_2_1.pdf),
@@ -148,13 +150,13 @@ left column, even pins right column.
 | 23 | GPIO34 | Strapping pin | 3.3 V | **Strapping — avoid.** No peripheral assigned; do not drive at reset. |
 | 24 | GPIO35 | Strapping pin (BOOT / download mode) | 3.3 V | **Strapping — must stay HIGH at reset for normal boot.** Low at reset = download boot. Also involved in the BOOT-button / download-switch network (§1.7). Do not wire anything to it. |
 | 25 | GPIO32 | Free GPIO (labelled I3C_SCL) | 3.3 V | Free as a bare GPIO. Reserved for the I2S2 fallback for the MAX98357 (§5) / MCLK test pin — do not spend it casually. Whether the P4 implements I3C here is UNVERIFIED and irrelevant to this project. |
-| 26 | GPIO33 | Free GPIO (labelled I3C_SDA) | 3.3 V | Free as a bare GPIO. Reserved as the MCLK trial pin (J3-1, §4) / I2S2 fallback — do not spend it casually. |
-| 27 | GPIO30 | Out — I2S1 DOUT (playback + AEC reference) | 3.3 V | **Used.** Fans out to XVF3800 J3-3 (DATA0) **and** MAX98357 DIN. Same TX stream feeds both — this is what gives the XVF3800 its AEC far-end reference. |
+| 26 | GPIO33 | Free GPIO (labelled I3C_SDA) | 3.3 V | Free as a bare GPIO. Reserved for the I2S2 fallback for the MAX98357 (§5) — do not spend it casually. Whether the P4 implements I3C here is UNVERIFIED and irrelevant to this project. (It was previously reserved as an MCLK trial pin; the Flex MCLK is an output from the XVF3800 and must not be driven — §4.5.) |
+| 27 | GPIO30 | Out — I2S1 DOUT (playback + AEC reference) | 3.3 V | **Used.** Fans out to Flex header pin 3 (DATA0) **and** MAX98357 DIN. Same TX stream feeds both — this is what gives the XVF3800 its AEC far-end reference. |
 | 28 | GPIO31 | Free GPIO | 3.3 V | Free. (An alternative table put I2S TX here — wrong for the draft firmware; the draft uses GPIO30.) |
-| 29 | GPIO28 | Out — I2S1 WS / LRCK | 3.3 V | **Used.** To XVF3800 J3-2 and MAX98357 LRC. 16 kHz. |
-| 30 | GPIO29 | In — I2S1 DIN (processed mic stream) | 3.3 V | **Used.** From XVF3800 J3-19 (DATA1). Left slot = mono mic. |
+| 29 | GPIO28 | **In — I2S1 WS / LRCK from the XVF3800 (master)** | 3.3 V | **Used.** From Flex header pin 2 and MAX98357 LRC. 48 kHz. |
+| 30 | GPIO29 | In — I2S1 DIN (processed mic stream) | 3.3 V | **Used.** From Flex header pin 19 (DATA1). Left slot = mono mic. |
 | 31 | GPIO26 | Out — camera reset (CSI_RST) | 1.8 V | **Used. Open-drain only** — schematic note: "camera reset pin level is 1.8 V, IO should use open-drain output" (via diode D16, 10 kΩ pull-up R20 to 1V8). To camera J1 pin 17. |
-| 32 | GPIO27 | Out — I2S1 BCLK | 3.3 V | **Used.** To XVF3800 J3-20 and MAX98357 BCLK. 1.024 MHz @ 16 kHz. |
+| 32 | GPIO27 | **In — I2S1 BCLK from the XVF3800 (master)** | 3.3 V | **Used.** From Flex header pin 20 and MAX98357 BCLK. 3.072 MHz @ 48 kHz, 32-bit stereo. |
 | 33 | GPIO24 | USB OTG (USB1P1_N, D−) | USB | **Used** (USB OTG data). Do not reuse. |
 | 34 | GPIO25 | USB OTG (USB1P1_P, D+) | USB | **Used** (USB OTG data). Do not reuse. |
 
@@ -197,7 +199,7 @@ even pins right column.
 | 30 | GPIO13 | Out — I2S0 MCLK (ES8311) | 3.3 V | **Used** (on-board ES8311, I2S0). |
 | 31 | GPIO20 | Out — LCD backlight (LCD_BL) | 3.3 V | **Used. Designated backlight pin.** Via adapter J3-1. Backlight defaults ON (10 kΩ pull-up on adapter); drive low to turn off. 25 kHz LEDC PWM dims via the SY7200 EN/PWM input (see §3.3). |
 | 32 | GPIO21 | In — touch interrupt (TP_INT) | 1.8 V | **Used (optional). Poll only — do NOT use as an interrupt.** Via adapter J3-2. Panel TP_INT is 1.8 V logic (~1.6–1.8 V idle, ~0 V asserted) into a P4 VIH of 2.475 V, so the idle-high state is out of spec. OSPTEK examples poll. May be left unconnected. |
-| 33 | GPIO22 | Free GPIO | 3.3 V | Free. (An alternative proposal listed it as "XVF3800 reset" — there is no such reset pin; see §4.5. It is also easily confused with J4 pin 22 = GPIO5, LCD_RST.) |
+| 33 | GPIO22 | Free GPIO | 3.3 V | Free. (An alternative proposal listed it as "XVF3800 reset" — the Flex reset is the D2 pad, §4.2, not GPIO22. It is also easily confused with J4 pin 22 = GPIO5, LCD_RST.) |
 | 34 | GPIO23 | Free GPIO | 3.3 V | Free. Backlight *alternative* only — see §3.3: wiring LCD_BL here while the draft firmware drives GPIO20 leaves backlight control silently dead (stuck ON). Prefer GPIO20. |
 
 ### 1.4 GPIO status summary (single view)
@@ -463,59 +465,97 @@ signals.)
 
 ---
 
-## 4. reSpeaker XMOS XVF3800 USB 4-mic array
+## 4. reSpeaker Flex XVF3800 Linear-4 (core board + linear mic array)
 
 ![reSpeaker XVF3800 pinout](docs/images/xvf3800-pinout.jpg)
 
-*Figure 4 — reSpeaker XVF3800 board pinout (photo labels). Source:
-`docs/images/xvf3800-pinout.jpg` (Seeed wiki pinout photo). The middle
-inset shows the XIAO solder pads; the right inset shows the J3 header
-with XMOS GPIO labels. Pin 1 of J3 is marked with a dot on the PCB —
-verify orientation on the physical board before connecting.*
+*Figure 4 — pinout photo of the USB 4-mic array board, NOT the Flex.
+Source: `docs/images/xvf3800-pinout.jpg` (Seeed wiki pinout photo).
+It is kept because the 20-pin host header it labels carries the same
+XMOS signals, in the same positions, as the Flex core board's 20-pin
+header (§4.1) — the middle inset shows the XIAO solder pads; the
+right inset shows the header with XMOS GPIO labels. The board in the
+photo is not the board in this build: the Flex is a split system (see
+below), has no LED ring and no Mute button, and its amp is a
+TPA3139D2. Flex core-board header photos are linked in
+[`sources/seeed-flex/flex.md`](sources/seeed-flex/flex.md); local Flex
+images are a follow-up (binary files cannot be pushed with the text
+only connector used for this repo). Pin 1 of the header is marked
+with a dot on the PCB — verify orientation on the physical board
+before connecting.*
 
 ![reSpeaker XVF3800 J3 schematic](docs/images/xvf3800-gpio-sk.png)
 
-*Figure 5 — XVF3800 J3 schematic snippet (Seeed wiki). Source:
-`docs/images/xvf3800-gpio-sk.png` (local copy in the main repo). The
-two sources agree on all 20 J3 pins. R72/R73 are the 4.7 kΩ I2C
-pull-ups to VDDIO.*
+*Figure 5 — XVF3800 J3 schematic snippet (Seeed USB-array wiki).
+Source: `docs/images/xvf3800-gpio-sk.png` (local copy in the main
+repo). The two sources agree on all 20 header pins. R72/R73 are the
+4.7 kΩ I2C pull-ups to VDDIO.*
 
-Board: reSpeaker XVF3800 USB 4-Mic Array (Seeed p-6488). **Not** the
-newer 44 mm XVF3800 module and **not** the reSpeaker Flex — their specs
-(notably amplifier/speaker power) must not be carried across. 4× PDM
-MEMS mics (internal only, MIC_CLK 3.072 MHz — there is **no
-host-facing PDM interface**; the host receives processed PCM over I2S
-or USB). On-board processing, no host code needed: full-duplex mono
-AEC, adaptive beamforming (2 focused beams + 1 scanning beam,
-auto-select), de-reverb, noise suppression, AGC (60 dB range), limiter;
-DoA available over I2C (`DOA_VALUE`, 0–359° + speech flag). The XVF3800
+Board: reSpeaker Flex XVF3800 Linear-4 (Seeed p-6738). **Not** the
+USB 4-mic array (p-6488) — an earlier version of this document
+described that board, and its firmware, amp, buttons, LEDs, and XIAO
+D2 mapping must not be carried across. The Flex is a **split system**:
+a core board holding the XMOS XVF3800, the TLV320AIC3104 codec, and a
+TPA3139D2 Class-D amp, plus a **separate linear mic array board**
+joined by a 24-pin FPC cable (§4.4). The array carries 4× PDM MEMS
+mics at 33 mm linear spacing, ~180° front pickup with rear
+suppression (the circular array variant is 44 mm spacing, 360°).
+MIC_CLK is internal only — there is **no host-facing PDM interface**;
+the host receives processed PCM over I2S or USB. On-board processing,
+no host code needed: full-duplex mono AEC, adaptive beamforming,
+de-reverb, noise suppression, AGC (60 dB range), limiter; DoA
+available over I2C (`DOA_VALUE`, 0–359° + speech flag). The XVF3800
 has **no wake-word engine** — wake-word runs on the P4 (Xiaozhi AFE).
 
 Firmware (flash **before** wiring I2S):
-`respeaker_xvf3800_i2s_slave_v1.0.9_16k.bin` (I2S slave, 16 kHz) via
-`dfu-util` over the XMOS USB-C port. **Do not flash any USB firmware**
-— it disables the I2S path entirely. DFU trap: I2S firmware supports
-only I2C DFU, so reflashing later requires Safe Mode (hold Mute while
-powering on, release when the red LED blinks).
+`respeaker_flex_i2s_l16k2ch_v1.0.4.bin` — I2S, **l**inear geometry,
+**16k** pipeline, **2ch** — from [respeaker/reSpeaker_Flex](https://github.com/respeaker/reSpeaker_Flex)
+(`xmos_firmwares/i2s/v1.0.4/`; circular equivalents are the `c…`
+files). Flash with `dfu-util` over the XMOS USB-C port (the one near
+the RST button). **Do not flash any USB firmware** — it disables the
+I2S path entirely — and **do not flash USB-array firmware onto the
+Flex** (different board, different mic geometry). DFU trap: I2S
+firmware supports only I2C DFU, so reflashing later requires Safe Mode
+(hold the **Boot** button while powering on — there is no Mute button
+on the Flex).
 
-### 4.1 Header J3 (2×10P, 2.54 mm) — FULL 20-pin table
+**Clock direction — read this before wiring I2S.** The Flex firmware
+repo labels its `i2s/` images "I2S slave images", and Seeed's own Flex
+I2S test sketch sets the host to master (`cfg.is_master = true`). The
+MakerGuides Flex tutorial reports the opposite from bench testing:
+the XVF3800 drives BCLK/LRCK at a fixed **48 kHz, 2 channels, 32-bit**
+bus, and the official sketch's master setting "is wrong for real
+audio" (a 16 kHz stream would play three times too fast). Its working
+sketches use `is_master = false` and the driver reports 48 kHz with
+the host as slave. **This document follows the bench evidence: the
+XVF3800 is the I2S master, the P4 is the slave, bus 48 kHz** — but the
+sources conflict, so the bench check in the appendix (P4 slave first,
+then look for BCLK/LRCK on the bus) is mandatory, not optional. The
+"16k" in the firmware filename is the **pipeline** rate, not the bus
+rate; the P4 must resample 48 kHz ↔ 16 kHz for Xiaozhi.
+
+### 4.1 20-pin host header (2×10P, 2.54 mm) — FULL 20-pin table
 
 Pin 1 is marked with a dot on the PCB — verify orientation on the
-physical board before connecting. The P4 is the I2S **master** (I2S1),
-16 kHz, 32-bit stereo slots; the XVF3800 is the slave. (I2S0 is
-hard-wired to the on-board ES8311 on GPIO9–13, so I2S1 is used here.)
+physical board before connecting. The XVF3800 is the I2S **master**
+(see the clock-direction note above), bus **48 kHz, 32-bit stereo
+slots**; the P4 is the slave. (I2S0 is hard-wired to the on-board
+ES8311 on GPIO9–13, so I2S1 is used here.) The header carries the
+same XMOS signals in the same positions as the USB array's J3 — the
+comparison is what proved it — but the clock directions are inverted
+relative to the USB-array document this section replaces.
 
 | Pin | Signal | Direction / function | Voltage | Notes |
 |---|---|---|---|---|
-| 1 | MCLK | I/O (direction firmware-dependent) | 3.3 V | **Leave unconnected — probe first, see §4.4.** XMOS GPIO X1D11. |
-| 2 | I2S_LRCK | In — I2S word select from P4 | 3.3 V | ← P4 **GPIO28** (J2-29). XMOS GPIO X1D01. Shared with MAX98357 LRC. |
+| 1 | MCLK | **Out — from the XVF3800. Do not drive from the P4.** | 3.3 V | **Leave unconnected — see §4.5.** XMOS GPIO X1D11. Frequency UNVERIFIED (12.288 MHz inferred from 48 kHz × 256). |
+| 2 | I2S_LRCK | **Out — word select from the XVF3800** | 3.3 V | → P4 **GPIO28** (J2-29). XMOS GPIO X1D01. Shared with MAX98357 LRC. |
 | 3 | I2S_DATA0 | In — playback from P4 (AEC far-end reference) | 3.3 V | ← P4 **GPIO30** (J2-27). XMOS GPIO X1D00. Same net also feeds MAX98357 DIN — the TX fan-out is what makes AEC/barge-in work. |
 | 4 | GND | Ground | 0 V | Common ground (use a short, solid wire; pick the nearest GND pin). |
 | 5 | I2C_SDA | In/out — I2C data | 3.3 V | ↔ P4 **GPIO7** (J4-24), shared bus, XVF3800 addr **0x2C**, 100 kHz. 4.7 kΩ pull-up R72 to VDDIO on board. XMOS GPIO X0D38. |
 | 6 | I2C_SCL | In/out — I2C clock | 3.3 V | ↔ P4 **GPIO8** (J4-25), shared bus. 4.7 kΩ pull-up R73 to VDDIO on board. XMOS GPIO X0D37. |
-| 7 | X1D13 | Spare XMOS GPIO | 3.3 V | Unused. Leave unconnected. |
+| 7 | X1D13 | General-purpose input (GPI1) | 3.3 V | Unused. Leave unconnected (floats unless firmware enables a pull). |
 | 8 | GND | Ground | 0 V | — |
-| 9 | +5V | Power in | 5 V | Power input. Use the board's own USB-C **or** J3-9/10 from the shared rail — **one at a time**, not both (simultaneous USB-C + J3 +5V is UNVERIFIED — no board schematic). USB-C is still needed for DFU flashing. |
+| 9 | +5V | Power in | 5 V | Power input. Use the board's own USB-C **or** the PH2.0 host port **or** pins 9/10 from the shared rail — **one 5 V input at a time**, not two (never feed 5 V on pins 9/10 while USB/PH2.0 already powers the board). USB-C is still needed for DFU flashing. A separate 12 V terminal also exists — see §4.3. |
 | 10 | +5V | Power in | 5 V | As pin 9 (same rail). |
 | 11 | VDDIO | **3.3 V OUT from the board — never an input** | 3.3 V out | Do not feed 3.3 V in here. Expect ~3.3 V when powered. |
 | 12 | GND | Ground | 0 V | — |
@@ -524,106 +564,150 @@ hard-wired to the on-board ES8311 on GPIO9–13, so I2S1 is used here.)
 | 15 | SPI_CLK | Unused | 3.3 V | Leave unconnected. XMOS GPIO X0D10. |
 | 16 | SPI_CS_N | Unused | 3.3 V | Leave unconnected. XMOS GPIO X0D00. |
 | 17 | GND | Ground | 0 V | — |
-| 18 | I2S_DATA2 | Out — XMOS → internal DAC only | 3.3 V | **Leave unconnected** (feeds the internal AIC3104 → LM48511 path). XMOS GPIO X1D34. |
+| 18 | I2S_DATA2 / GPI2 | **Disputed — UNVERIFIED.** XMOS GPIO X1D34. | 3.3 V | **Leave unconnected.** The USB-array docs call X1D34 DATA2, an output feeding the internal DAC; the Flex header table calls it GPI2, an input. No Flex schematic is published to settle it. Either way it is not a host connection. |
 | 19 | I2S_DATA1 | Out — processed mic stream to P4 | 3.3 V | → P4 **GPIO29** (J2-30). Left slot = mono mic. XMOS GPIO X1D22. |
-| 20 | I2S_BCLK | In — I2S bit clock from P4 | 3.3 V | ← P4 **GPIO27** (J2-32). 1.024 MHz @ 16 kHz. XMOS GPIO X1D10. Shared with MAX98357 BCLK. |
+| 20 | I2S_BCLK | **Out — bit clock from the XVF3800** | 3.3 V | → P4 **GPIO27** (J2-32). 3.072 MHz @ 48 kHz, 32-bit stereo. XMOS GPIO X1D10. Shared with MAX98357 BCLK. |
 
-Wiring summary (P4C5 → XVF3800 J3): GPIO27 (J2-32) → J3-20 BCLK;
-GPIO28 (J2-29) → J3-2 LRCK; GPIO30 (J2-27) → J3-3 DATA0; GPIO29
-(J2-30) ← J3-19 DATA1; GPIO7 (J4-24) ↔ J3-5 SDA; GPIO8 (J4-25) ↔
-J3-6 SCL; GND → J3-4/8/12/17; J3-1 (MCLK) and J3-18 (DATA2)
-unconnected; nothing on SPI pins 13–16 or X1D13 (pin 7).
+Wiring summary (P4C5 → Flex 20-pin header): GPIO27 (J2-32) ← pin 20 BCLK;
+GPIO28 (J2-29) ← pin 2 LRCK; GPIO30 (J2-27) → pin 3 DATA0; GPIO29
+(J2-30) ← pin 19 DATA1; GPIO7 (J4-24) ↔ pin 5 SDA; GPIO8 (J4-25) ↔
+pin 6 SCL; GND → pins 4/8/12/17; pin 1 (MCLK) and pin 18 (DATA2/GPI2)
+unconnected; nothing on SPI pins 13–16 or X1D13 (pin 7). **The P4 is
+the I2S slave on this bus — BCLK and LRCK are inputs, not outputs.**
 
-### 4.2 XIAO solder pads — FULL table (same nets as J3)
+### 4.2 XIAO solder pads — FULL table (same nets as the 20-pin header)
 
-The XIAO pads are bare solder pads on the back of the board for a
-soldered XIAO ESP32-S3. **Correction to an earlier assumption: the XIAO
+The XIAO pads are bare solder pads on the core board for a soldered
+XIAO ESP32-S3. **Correction to an earlier assumption: the XIAO
 pads ARE a connection point on this unit** — headers are soldered
 where an XIAO would go, so the pads are fully accessible and
-electrically the same nets as J3. **J3 is preferred for P4 wiring**
-(standard 2.54 mm header, all signals including +5V/SPI/VDDIO/GND in
-one connector, mechanically robust); the XIAO pads are usable and
-equivalent for the I2S/I2C nets. **Never wire both connectors to
-different P4 GPIOs** — they are the same nets, so that would short
-those GPIOs together (and a fitted XIAO would contend on the same
-nets). Pick one connector.
+electrically the same nets as the 20-pin header. **The header is
+preferred for P4 wiring** (standard 2.54 mm header, all signals
+including +5V/SPI/VDDIO/GND in one connector, mechanically robust);
+the XIAO pads are usable and equivalent for the I2S/I2C nets. **Never
+wire both connectors to different P4 GPIOs** — they are the same nets,
+so that would short those GPIOs together (and a fitted XIAO would
+contend on the same nets). Pick one connector. A 4-pin header next to
+the XIAO footprint breaks out GND, D3, D2, D0.
 
 Pad labels are as printed in the pinout photo (middle inset). "D#"
-numbers are the XIAO-footprint pad numbers used in Seeed docs.
+numbers are the XIAO-footprint pad numbers used in Seeed docs; the
+XIAO-side GPIO numbers below are the standard XIAO ESP32-S3 numbers.
 
-| Pad | Signal | J3-equivalent net | Direction / function | Voltage | Notes |
+| Pad | Signal | Header-equivalent net | Direction / function | Voltage | Notes |
 |---|---|---|---|---|---|
-| XIAO_D0 (D0) | Spare XIAO GPIO | None (spare) | XIAO GPIO | 3.3 V | Plain spare XIAO GPIO. XIAO-side GPIO number UNVERIFIED — do not assume. |
-| XIAO_D1 (D1) | Spare XIAO GPIO | None (spare) | XIAO GPIO | 3.3 V | Plain spare XIAO GPIO. XIAO-side GPIO number UNVERIFIED. |
-| XIAO_D2 (D2) | Spare XIAO GPIO | None (spare) | XIAO GPIO | 3.3 V | **NOT RST. There is no hardware reset input on this board.** The "D2 = RST" mapping is from the reSpeaker Flex, a different board. D2 is GPIO3 on the XIAO ESP32-S3 (a strapping pin), so driving it on a XIAO-fitted unit risks boot-mode side effects. Do not wire any host GPIO to D2 as a reset. (Bench check if ever doubted: meter D2 pad to the Reset Button contacts — expect open circuit.) |
-| XIAO_D3 (D3) | Spare XIAO GPIO | None (spare) | XIAO GPIO | 3.3 V | Plain spare XIAO GPIO. XIAO-side GPIO number UNVERIFIED. |
-| I2C_SDA (D4) | I2C data | **J3-5** | In/out — I2C, addr 0x2C | 3.3 V | Same net as J3-5. |
-| I2C_SCL (D5) | I2C clock | **J3-6** | In/out — I2C | 3.3 V | Same net as J3-6. |
-| I2S_DATA1 (D6) | Processed mic stream | **J3-19** | Out — XMOS → host | 3.3 V | Same net as J3-19. |
-| I2S_DATA0 (D7) | Playback / AEC reference | **J3-3** | In — host → XMOS | 3.3 V | Same net as J3-3. |
-| I2S_LRCK (D8) | Word select | **J3-2** | In — host → XMOS | 3.3 V | Same net as J3-2. (Labelled `I2S_LRCK` in the photo inset.) |
-| I2S_BCLK (D9) | Bit clock | **J3-20** | In — host → XMOS | 3.3 V | Same net as J3-20. |
-| MCLK (D10) | Master clock | **J3-1** | I/O (firmware-dependent) | 3.3 V | Same net as J3-1. Same leave-unconnected / probe-first rule (§4.4). |
-| 5V | +5V power in | **J3-9/10** | Power in | 5 V | Same rail as J3-9/10. One power input at a time (see §4.1). |
-| GND | Ground | **J3-4/8/12/17** | Ground | 0 V | Same ground. |
-| 3.3V | VDDIO out | **J3-11** | **3.3 V OUT — never an input** | 3.3 V out | Same net as J3-11 VDDIO. Do not feed 3.3 V in here. |
+| XIAO_D0 (D0) | Spare XIAO GPIO | None (spare) | XIAO GPIO1 | 3.3 V | Plain spare XIAO GPIO (ADC1; usable for a push-button to GND with internal pull-up). |
+| XIAO_D1 (D1) | Spare XIAO GPIO | None (spare) | XIAO GPIO2 | 3.3 V | Presumably spare — **no source mentions D1 on the Flex at all; UNVERIFIED.** Do not rely on it until checked on the board. |
+| XIAO_D2 (D2) | **XVF3800 hardware reset** | None (reset line) | XIAO GPIO3, **active low** | 3.3 V | **D2 IS RST on the Flex.** Drive low to reset the XVF3800 (a clear-configuration sketch pulses it low). **Never hold it low at boot** — GPIO3 is an ESP32-S3 strapping pin (JTAG source select). Which XVF3800 pin the reset line lands on is not stated in any source (presumably RST_N — UNVERIFIED). An earlier note said D2 was a spare GPIO with no reset — that was the USB-array board, not this one. |
+| XIAO_D3 (D3) | Spare XIAO GPIO | None (spare) | XIAO GPIO4 | 3.3 V | Plain spare XIAO GPIO (ADC1; free for a sensor or relay). |
+| I2C_SDA (D4) | I2C data | **Pin 5** | In/out — I2C, addr 0x2C | 3.3 V | Same net as pin 5. XIAO GPIO5. |
+| I2C_SCL (D5) | I2C clock | **Pin 6** | In/out — I2C | 3.3 V | Same net as pin 6. XIAO GPIO6. |
+| I2S_DATA1 (D6) | Processed mic stream | **Pin 19** | Out — XMOS → host | 3.3 V | Same net as pin 19. XIAO GPIO43. |
+| I2S_DATA0 (D7) | Playback / AEC reference | **Pin 3** | In — host → XMOS | 3.3 V | Same net as pin 3. XIAO GPIO44. |
+| I2S_LRCK (D8) | Word select | **Pin 2** | **Out — XMOS → host** | 3.3 V | Same net as pin 2. XIAO GPIO7. (Labelled `I2S_LRCK` in the photo inset.) |
+| I2S_BCLK (D9) | Bit clock | **Pin 20** | **Out — XMOS → host** | 3.3 V | Same net as pin 20. XIAO GPIO8. |
+| MCLK (D10) | Master clock | **Pin 1** | **Out — XMOS → host** | 3.3 V | Same net as pin 1. XIAO GPIO9. Same leave-unconnected rule (§4.5). |
+| 5V | +5V power in | **Pins 9/10** | Power in | 5 V | Same rail as pins 9/10. One 5 V input at a time (see §4.1). |
+| GND | Ground | **Pins 4/8/12/17** | Ground | 0 V | Same ground. |
+| 3.3V | VDDIO out | **Pin 11** | **3.3 V OUT — never an input** | 3.3 V out | Same net as pin 11 VDDIO. Do not feed 3.3 V in here. |
 
-Note: the pinout photo's right-inset labels the J3 header with XMOS
+Note: the pinout photo's right-inset labels the header with XMOS
 GPIO names (X1D11 = MCLK, X1D01 = LRCK, X1D00 = DATA0, X0D38 = SDA,
 X0D37 = SCL, X1D34 = DATA2, X1D22 = DATA1, X1D10 = BCLK, X0D39/X0D11/
 X0D10/X0D00 = SPI, X1D13 = spare) — the same header, board rotated
 180°. The photo's middle inset prints one label as "I2S_DATAQ" where
-"I2S_DATA0" is meant (the "0" renders like a "Q").
+"I2S_DATA0" is meant (the "0" renders like a "Q"). **That photo is of
+the USB-array board; the XMOS labels are the same on the Flex, but the
+D2 note in the old caption ("NOT RST") is reversed for the Flex —
+see the D2 row above.**
 
-### 4.3 Other XVF3800 connectors and controls
+### 4.3 Other Flex connectors and controls
 
 | Item | Signal / function | Voltage | Notes |
 |---|---|---|---|
-| 3.5 mm AUX jack | Headphone / active-speaker output from the TLV320AIC3104 codec | Line/headphone level | Not amplified. HP/line gain software-settable 0–9 dB (defaults 8 dB USB firmware v2.1.0+, 3 dB I2S firmware v1.0.7+). Unused in the recommended route. Whether the jack mutes the JST speaker is documented only for the Flex, not this board — UNVERIFIED, bench test if it ever matters (mono fallback only). |
-| JST speaker connector | Amplified mono output from the TI LM48511 Class-D amp | 5 V supply | 3 W into 8 Ω @ 5 V, 1% THD (5.4 W typ into 4 Ω). Seeed: "supports 5W amplified speakers". Amplifier enable is XMOS GPO X0D31, low = enabled. **Polarity (+/−) is UNVERIFIED in the docs — check the silkscreen (red = +).** Only for the mono fallback route (§6 of the wiring guide); leave empty in the recommended route. |
-| USB-C port (XMOS side, near the 3.5 mm jack) | Power + data, USB Audio Class 2.0, High Speed 480 Mbps; DFU (VID 2886, PID 001a) | 5 V in | **Use this port** for power and DFU flashing. |
+| 3.5 mm AUX jack | Headphone / active-speaker output from the TLV320AIC3104 codec | Line/headphone level | Not amplified. **Verified for the Flex: when both the jack and the JST speaker are connected, audio plays only through the 3.5 mm jack.** Unused in the recommended route. |
+| JST speaker connector | Amplified output from the TI TPA3139D2 Class-D amp | 5 V or 12 V supply | **One speaker only, rated 10 W at 4 Ω.** The TPA3139D2 chip is stereo-capable, but only one speaker is brought out on the Flex, so in practice it drives one speaker; whether it is wired PBTL or single-channel BTL is UNVERIFIED (no Flex schematic published). A solder pad at the back takes a hard-wired speaker. **Polarity (+/−) is UNVERIFIED in the docs — check the silkscreen (red = +).** Only for a single-speaker route; the dual MAX98357 is still needed for two-speaker stereo (§5). |
+| 12 V external power terminal | 12 V in, P1 priority | 12 V | Supplies 12 V to the whole system and supports the full 10 W speaker load. 12 V + USB-C simultaneously is supported and tested (12 V / 2 A + USB-C for data). At 5 V the TPA3139D2 delivers far less than 10 W — whether 5 V suffices for the 3 W / 8 Ω speakers through the Flex amp is UNVERIFIED (bench check). |
+| USB-C port (XMOS side, near the RST button) | Power + data, USB Audio Class 2.0; DFU (VID 2886, PID 001a) | 5 V in | **Use this port** for power and DFU flashing. |
+| PH2.0 locking port | Second host port: same UAC 2.0 audio + DFU as USB-C | 5 V in | A locking-latch host connection for internal routing / motherboard integration — not power-only. |
 | USB-C port (XIAO side, if a XIAO is fitted) | XIAO ESP32-S3 USB | 5 V | Do NOT use for XVF3800 DFU. (No XIAO is fitted in the recommended build.) |
-| Mute button | Mutes mic input; red LED | — | Hold Mute while powering on = **Safe Mode** (release when the red LED blinks) — the only way back to USB DFU after I2S firmware is flashed. |
-| Reset button | Full power-cycle equivalent reset | — | No host GPIO reset exists — use this button, the I2C/USB `REBOOT` command (resid 48, cmd 7), or a power cycle. |
-| LED ring | 12× WS2812 RGB LEDs | 5 V | Shows DoA (direction of arrival). Works with default settings, no host code needed. |
-| XTAG4 debug pads | XMOS debug | — | Not used in this build. |
-| Mics | 4× PDM MEMS, 360° far-field capture up to 5 m, ±33 mm square geometry, 66 mm spacing | — | Internal to the XVF3800 only. Keep the logo face toward the user (four mic inlets in a ring on that face); mechanically isolate speaker enclosures from the XVF3800 PCB (structure-borne vibration is not in the far-end reference, so AEC cannot remove it). |
+| RST button | Hardware reset for the XVF3800 | — | Restarts the chip, like a full power cycle. |
+| SafeMode (Boot) button | Hold while powering on = **Safe Mode** | — | The only way back to USB DFU after I2S firmware is flashed. There is **no Mute button** on the Flex. |
+| PWR LED | Green power-on indicator | — | The only onboard LED. There is **no WS2812 LED ring** on the Flex core board (the USB array's 12-LED ring does not exist here), so no DoA light display; the XIAO's own user LED is on GPIO21. |
+| XTAG4 debug pads | XMOS debug | — | Reserved pad, not soldered at the factory. Not used in this build. |
+| Mics | 4× PDM MEMS, 33 mm linear spacing, ~180° front pickup with rear suppression | — | On the **separate array board**, joined by the 24-pin FPC (§4.4). Keep the mic inlets facing the user; mechanically isolate speaker enclosures from the array board (structure-borne vibration is not in the far-end reference, so AEC cannot remove it). |
 
-### 4.4 MCLK (J3-1) — the one unresolved I2S question (UNVERIFIED)
+### 4.4 24-pin FPC mic array interface (core board ↔ array board)
 
-Whether the I2S-slave 16 kHz firmware (`respeaker_xvf3800_i2s_slave_v1.0.9_16k.bin`)
-needs a host-supplied MCLK is **not stated in any source**. The XMOS
-datasheet gives two clock modes (internal PLL — MCLK pin is then an
-*output* — vs external host clock, 12.288 MHz recommended in §5.1.1,
-24.576 MHz typical in §7.2; the datasheet disagrees with itself because
-the multiplier is firmware-configurable), and the Xiaozhi reference
-board outputs no MCLK (`.mclk = I2S_GPIO_UNUSED`) — but that 16 kHz
-profile has no recorded hardware validation ("build validation only").
-Community notes claim 12.288 MHz is needed; that is not proven for
-v1.0.9.
+0.5 mm pitch, locking latch, 20 cm cable included. Insert with the
+exposed contacts facing the metal contacts inside the connector and
+the stiffener side outward; open the locking tab before inserting or
+removing, and disconnect power first. Only MIC_D1–D4 are used by the
+4-mic arrays; MIC_D5–D8 are spare.
 
-**Do not wire a host MCLK as a permanent design decision.** Bench-test
-ladder, in order: (1) no MCLK; (2) **probe J3-1 with a scope, P4 GPIO
-Hi-Z, first** — if the XVF3800 drives J3-1 as an output (internal-PLL
-mode), wiring a host MCLK there is output-vs-output contention (a
-series resistor bounds damage, ~20–25 mA at 100 Ω, but does not bound
-malfunction — the chip's own MCLK loop is its master clock); (3) only
-then drive a trial MCLK through a **100 Ω series resistor** (330 Ω
-max), **12.288 MHz first**, then 24.576 MHz — remove the resistor for
-final wiring; (4) master-48k firmware with the P4 as I2S slave as the
-last fallback. A multimeter is safe but inconclusive for MCLK (a clock
-reads ~1.65 V DC average) — use the scope. Note: `mclk_multiple = 768`
-alone puts no clock on a wire — a real MCLK also needs `.mclk = <GPIO>`
-in the I2S config.
+| Pin | Signal | Type | Notes |
+|---|---|---|---|
+| 1–2 | MIC_VDD | Power out | 3.3 V microphone supply (dual pin for stability) |
+| 3 | GND | Ground | Power return |
+| 4 | MIC_CLK | Out | Global microphone clock, 2–4 MHz |
+| 5 | GND | Ground | Clock shielding |
+| 6 | MIC_D1 | In | Channel 1 |
+| 7 | GND | Ground | D1 isolation |
+| 8 | MIC_D2 | In | Channel 2 |
+| 9 | GND | Ground | D2 isolation |
+| 10 | MIC_D3 | In | Channel 3 |
+| 11 | GND | Ground | D3 isolation |
+| 12 | MIC_D4 | In | Channel 4 |
+| 13 | GND | Ground | D4 isolation |
+| 14 | MIC_D5 | In | Channel 5 — spare (not used by 4-mic arrays) |
+| 15 | GND | Ground | D5 isolation |
+| 16 | MIC_D6 | In | Channel 6 — spare |
+| 17 | GND | Ground | D6 isolation |
+| 18 | MIC_D7 | In | Channel 7 — spare |
+| 19 | GND | Ground | D7 isolation |
+| 20 | MIC_D8 | In | Channel 8 — spare |
+| 21 | GND | Ground | D8 isolation |
+| 22 | GPIO_1 | I/O | Expansion line |
+| 23 | GPIO_2 | I/O | Expansion line |
+| 24 | GND | Ground | GPIO shielding ground |
 
-### 4.5 What does NOT exist on this board
+### 4.5 MCLK (header pin 1) and the clock-direction question (UNVERIFIED in one respect)
 
-- **No hardware reset input.** No RST/BOOT/Safe-Mode pin on J3 (all 20
-  pins accounted for, §4.1) and D2 is a spare GPIO (§4.2). Resets
-  available: onboard Reset Button, I2C/USB `REBOOT` command,
-  power-cycle, Safe Mode for reflash recovery.
+MCLK on the Flex is an **output from the XVF3800** (header pin 1,
+XMOS X1D11), per the MakerGuides header table. **Do not drive a host
+MCLK onto pin 1** — that would be output-vs-output contention with
+the chip's own master clock. Its frequency is **not stated in any
+source**: 12.288 MHz (256 × 48 kHz) is the standard inference, and
+the XMOS datasheet's 12.288 MHz (§5.1.1) vs 24.576 MHz (§7.2)
+disagreement is a firmware-multiplier question, not a pin question.
+
+What is still genuinely open is the **clock direction itself**: the
+Flex firmware repo labels its `i2s/` images "I2S slave images" and
+Seeed's official Flex I2S test sketch sets the host to master, while
+the MakerGuides tutorial's bench work says the XVF3800 is the master
+at 48 kHz and the official sketch setting is wrong for real audio.
+**Bench-test ladder, in order:** (1) configure the P4 as I2S **slave**
+and scope BCLK (pin 20) and LRCK (pin 2) — if the XVF3800 drives
+them, the master direction is confirmed and the wiring in §4.1
+stands; (2) if the bus is silent (no clocks with the P4 in slave
+mode), the XVF3800 is in fact the slave — reconfigure the P4 as
+master at 48 kHz and re-check; (3) probe MCLK (pin 1) with the P4
+GPIO Hi-Z before ever driving anything onto it. A multimeter is safe
+but inconclusive for clocks (a clock reads ~1.65 V DC average) — use
+the scope. Note: `mclk_multiple = 768` alone puts no clock on a wire
+— a real MCLK also needs `.mclk = <GPIO>` in the I2S config, and on
+the Flex that would be wrong anyway (MCLK is an output).
+
+### 4.6 What does NOT exist on this board
+
+- **No Mute button and no mic-mute LED.** Muting is by software
+  command only. Safe Mode is entered with the Boot button, not Mute.
+- **No WS2812 LED ring.** There is no DoA light display on the Flex
+  core board.
 - **No second I2S bus on the XIAO pads.** D6–D9 are the same nets as
-  J3, not a second bus.
+  the 20-pin header, not a second bus.
+- **No onboard stereo speaker output.** The TPA3139D2 brings out one
+  speaker only; two-speaker stereo needs the dual MAX98357 (§5).
 
 ---
 
@@ -645,9 +729,9 @@ is a simple board.
 |---|---|---|---|---|
 | VIN | Power in | Power in | 5 V (2.5–5.5 V) | **Dedicated 5 V feed from the supply (§6)** — do NOT power from the P4C5 header 5 V pins (current rating UNVERIFIED). 5 V recommended for max power. |
 | GND | Ground | Ground | 0 V | Common ground (P4C5 GND + XVF3800 GND). Must be solid — Adafruit warns a weak ground causes "raspy-sounding tones with intermittent volume increases". |
-| BCLK | Bit clock in | In — from P4 | 3.3 V logic | ← P4 **GPIO27** (J2-32), same net as XVF3800 J3-20. |
-| LRC | Word select in (Adafruit "LRC" = ESP-IDF "WS") | In — from P4 | 3.3 V logic | ← P4 **GPIO28** (J2-29), same net as XVF3800 J3-2. |
-| DIN | Data in | In — from P4 | 3.3 V logic | ← P4 **GPIO30** (J2-27), same net as XVF3800 J3-3 (same TX stream as the XVF3800 AEC reference). |
+| BCLK | Bit clock in | In — from the shared bus (XVF3800 master) | 3.3 V logic | ← P4 **GPIO27** (J2-32), same net as Flex header pin 20. 3.072 MHz @ 48 kHz. |
+| LRC | Word select in (Adafruit "LRC" = ESP-IDF "WS") | In — from the shared bus (XVF3800 master) | 3.3 V logic | ← P4 **GPIO28** (J2-29), same net as Flex header pin 2. |
+| DIN | Data in | In — from P4 | 3.3 V logic | ← P4 **GPIO30** (J2-27), same net as Flex header pin 3 (same TX stream as the XVF3800 AEC reference). |
 | GAIN | Gain select | — | — | **Leave unconnected = 9 dB default.** Solder jumpers 3/9/15 select 3 dB / 15 dB (3+9 for 3 dB, 15+9 for 15 dB); 6 dB / 12 dB need a wire to VIN/GND. Gain is latched at power-up — cycle power after changing it. Start at 9 dB. |
 | Close for 3V jumper (back of board) | Right-chip SD_MODE strap | — | — | **Leave open at 5 V.** Solder closed only when powering from 3/3.3 V, or the right chip drops out of the "Right only" band. |
 | LEFT + / − | Speaker 1 output | Out — BTL audio | — | One 3 W / 8 Ω speaker per terminal block. |
@@ -670,13 +754,14 @@ playback; keeping the I2S stream running (outputting silence) rather
 than starting/stopping it mitigates this.
 
 **Fallback if the speakers stay silent while the mic path works:**
-the shared bus runs 32-bit slots because the XVF3800 requires them;
-the MAX98357 is a standard I2S DAC (8–96 kHz) and 32-bit slots are
-expected to work, but this exact combination is UNVERIFIED. The
-fallback is a second I2S port (I2S2) dedicated to the MAX98357 at
-16 kHz / 16-bit stereo with its own BCLK/WS/DIN on other free GPIOs
-(e.g. GPIO31/32/33 — none are strapping pins). That costs 3 more GPIOs
-and a small amount of code; it does not affect the XVF3800 path.
+the shared bus runs 32-bit slots at 48 kHz because the XVF3800
+requires them; the MAX98357 is a standard I2S DAC (8–96 kHz) and
+32-bit slots are expected to work, but this exact combination is
+UNVERIFIED. The fallback is a second I2S port (I2S2) dedicated to the
+MAX98357 at 16 kHz / 16-bit stereo with its own BCLK/WS/DIN on other
+free GPIOs (e.g. GPIO31/32/33 — none are strapping pins), driven by
+the P4 as master. That costs 3 more GPIOs and a small amount of code;
+it does not affect the XVF3800 path.
 
 ---
 
@@ -695,9 +780,9 @@ and a small amount of code; it does not affect the XVF3800 path.
 | Feed | Route | Notes |
 |---|---|---|
 | P4C5 | Its own USB-C (J8 OTG/data or J7 debug) | Either Type-C is a 5 V input (diode-ORed by LM66200 into VIN_5V). |
-| XVF3800 | Its own USB-C (XMOS-side port) | Also needed for DFU flashing. Alternative: J3-9/10 from the shared rail — one input at a time, not both. |
+| XVF3800 (Flex) | Its own USB-C (XMOS-side port, near the RST button) | Also needed for DFU flashing. Alternative 5 V inputs: PH2.0 host port, or header pins 9/10 from the shared rail — one 5 V input at a time, not two. Optional 12 V via the 2-pin terminal (P1 priority) for full 10 W speaker output; 12 V + USB-C simultaneously is supported. |
 | MAX98357 | VIN wired directly to the 5 V rail (own wires) | **Never via the P4C5 header 5 V pins** (current rating UNVERIFIED). |
-| Ground | Common ground everywhere, star-pointed at the supply | P4C5 GND ↔ XVF3800 J3 GND ↔ MAX98357 GND. I2S does not work without it. |
+| Ground | Common ground everywhere, star-pointed at the supply | P4C5 GND ↔ Flex header GND ↔ MAX98357 GND. I2S does not work without it. |
 
 Peak load **~2.0–2.2 A** (estimates — measure on the bench): P4C5 +
 LCD + camera ~0.8–1.1 A, XVF3800 ~0.1–0.2 A, amp ~0.85 A worst case.
@@ -716,18 +801,24 @@ channel (absolute maximum, not a continuous design target).
 
 ## Appendix — bench checks that close the remaining UNVERIFIED items
 
-1. XVF3800 J3 pin-1 orientation on the physical board (dot marker /
+1. Flex header pin-1 orientation on the physical board (dot marker /
    square pad) before connecting.
-2. MCLK behaviour in slave-16k mode (§4.4): no-MCLK capture first;
-   12.288 MHz second; 24.576 MHz third; master-48k fallback last.
+2. I2S clock direction (§4.5): configure the P4 as I2S **slave**
+   first and scope BCLK (pin 20) and LRCK (pin 2) — clocks present
+   confirms the XVF3800 is master at 48 kHz. If the bus is silent,
+   the XVF3800 is the slave: reconfigure the P4 as master at 48 kHz.
+   Probe MCLK (pin 1) with the P4 GPIO Hi-Z before ever driving
+   anything onto it; frequency UNVERIFIED (12.288 MHz inferred).
 3. Camera J1 pin 24 voltage (label 2.8 V vs LDO 3V0).
 4. Adapter J3-2 (TP_INTo) idle voltage: expect ~1.6–1.8 V, ~0 V asserted.
 5. I2C scan on GPIO7/8: expect 0x18 (AIC3104 and/or ES8311 — ambiguous),
    0x2C (XVF3800), 0x30 (camera), 0x68 (touch; also check 0x48/0x5A).
    If XVF3800 I2C is left unwired, expect 0x18/0x30/0x68 and **no
    0x2C** — do not misread that as a fault.
-6. D2-pad continuity on the XVF3800 (expect open circuit to the reset net).
-7. J3-11 VDDIO voltage with the board powered over USB-C: expect ~3.3 V.
+6. D2-pad continuity on the Flex (expect continuity to the XVF3800
+   reset net / RST button — the opposite of the USB-array board, where
+   it was open).
+7. Header pin-11 VDDIO voltage with the board powered over USB-C: expect ~3.3 V.
 8. Bench current measurement (P4C5+LCD+camera, XVF3800) to confirm the
    5 V / 3 A recommendation.
 9. MAX98357 with 32-bit I2S slots (§5 fallback) and SY7200 part suffix /
