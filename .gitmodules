@@ -13,9 +13,9 @@
 [submodule "vendor/osptek-esp32p4c5-core-board"]
 	path = vendor/osptek-esp32p4c5-core-board
 	url = https://github.com/osptek/esp32-p4c5-core-board
-[submodule "vendor/respeaker-xvf3800-esphome"]
-	path = vendor/respeaker-xvf3800-esphome
-	url = https://github.com/formatBCE/Respeaker-XVF3800-ESPHome-integration
 [submodule "vendor/respeaker-xvf3800"]
 	path = vendor/respeaker-xvf3800
 	url = git@github.com:respeaker/reSpeaker_Flex.git
+[submodule "vendor/respeaker-xvf3800-esphome"]
+	path = vendor/respeaker-xvf3800-esphome
+	url = git@github.com:formatBCE/Respeaker-ESPHome-integration.git
