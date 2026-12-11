@@ -121,7 +121,7 @@ contents plus their open/closed GitHub issues, searched 2026-12-06.
   and the earlier "bus fixed at 48 kHz" claim. Flex #1 (CLOSED): "all
   the available firmwares are already set to I2S Master mode by
   default."
-- **78/xiaozhi-esp32** — the firmware to run: custom-board guide, the
+- **alexmi256/xiaozhi-esp32** (`osptek-p4c5` branch, forked from `78/xiaozhi-esp32`) — the firmware to run: custom-board guide, the
   Seeed XIAO XVF3800 `NoAudioCodec` pattern the draft board copies, and
   the closest P4 boards (Waveshare P4 WiFi6 touch LCD). Its issues:
   #1802 (OPEN) boot log proves the P4↔C5 SDIO pins (GPIO14–17 = D0–D3,

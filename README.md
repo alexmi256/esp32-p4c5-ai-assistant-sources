@@ -2,7 +2,7 @@
 
 ## The problem
 
-An AI voice assistant on an OSPTEK ESP32-P4C5 board, first running [xiaozhi-esp32](https://github.com/78/xiaozhi-esp32), with a bundled SC2336 camera and a 10.1-inch MIPI-DSI touch LCD, a reSpeaker Flex XVF3800 Linear-4 mic array, a dual Adafruit MAX98357A stereo I2S amplifier, and two 3 W / 8 Ω speakers.
+An AI voice assistant on an OSPTEK ESP32-P4C5 board, first running [xiaozhi-esp32](https://github.com/alexmi256/xiaozhi-esp32/tree/osptek-p4c5) (`osptek-p4c5` branch, forked from [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32)), with a bundled SC2336 camera and a 10.1-inch MIPI-DSI touch LCD, a reSpeaker Flex XVF3800 Linear-4 mic array, a dual Adafruit MAX98357A stereo I2S amplifier, and two 3 W / 8 Ω speakers.
 
 This repo exists to bundle all the vendor sources — schematics, datasheets, firmware, and guides — instead of guessing. The gathered sources are the basis for a wiring diagram that can be double-checked against them.
 
@@ -63,7 +63,7 @@ The ESP32-P4C5, the LCD, the LCD driver/converter board, and the camera each hav
 | [osptek/display-tft-10.1inch-800x1280](https://github.com/osptek/display-tft-10.1inch-800x1280) | `52a7344960dc2204e95c46bdbadd5bfa8ce9f7c2` | `vendor/osptek-display-10.1inch` | JD9366TC datasheet; panel datasheet; adapter schematic V1.1; IDF5/IDF6 JD9366 examples (incl. `esp_lcd_touch_jd9366`) |
 | [osptek/accessory-camera-mipi-sc2336](https://github.com/osptek/accessory-camera-mipi-sc2336) | `9f51a2187531e17b389faa72572a3316d6f6208d` | `vendor/osptek-camera-sc2336` | SC2336 camera module + demo; camera adapter schematic |
 | [respeaker/reSpeaker_Flex](https://github.com/respeaker/reSpeaker_Flex) | `99a5047129c158beb655daf5f38b325ebef0974a` | `vendor/respeaker-xvf3800` | Flex firmware repo (`xmos_firmwares/i2s/v1.0.4/respeaker_flex_i2s_l16k2ch_v1.0.4.bin` for this build — I2S, linear geometry, 16 kHz pipeline, 2 channels). **Do not flash any USB firmware onto the Flex** — it disables the I2S path. |
-| [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32) | `64fce182127080bcb7854c13206dc37a60ccd217` | `vendor/xiaozhi-esp32` | Xiaozhi firmware; custom-board guide (`docs/custom-board.md`); closest P4 boards (Waveshare P4 WiFi6 touch LCD, P4 Function EV board, Seeed XIAO ESP32-S3 + XVF3800) |
+| [alexmi256/xiaozhi-esp32](https://github.com/alexmi256/xiaozhi-esp32/tree/osptek-p4c5) (`osptek-p4c5`, fork of [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32)) | `c2b74ab904fb51523f62ff3268f2f90f8482bc72` | `vendor/xiaozhi-esp32` | Xiaozhi firmware fork (`osptek-p4c5` dev branch); custom-board guide (`docs/custom-board.md`); closest P4 boards (Waveshare P4 WiFi6 touch LCD, P4 Function EV board, Seeed XIAO ESP32-S3 + XVF3800) |
 | [osptek/esp32-p4c5-core-board](https://github.com/osptek/esp32-p4c5-core-board) | `72eec71bc2dfc9ac94ae81fda6e32a6a10c31cca` | `vendor/osptek-esp32p4c5-core-board` | Core-module details (`GPIO14–19` SDIO, `GPIO6 ↔ C5 GPIO2`, `GPIO54 = C5CHIP_PU`) |
 | [formatBCE/Respeaker-ESPHome-integration](https://github.com/formatBCE/Respeaker-ESPHome-integration) | `5b4e8a6bd95ce9c17ca13182e6b2a1bdb7766acd` | `vendor/respeaker-xvf3800-esphome` | ESPHome XVF3800 config (unified repo: Lite + XVF3800 + Koala); verified the 0x18 collision (AIC3104 on the host I2C bus via XIAO GPIO5/6 = 20-pin header `U1` pins 5–6). Includes v1.1.0 master-48k firmware and `decimator` component (48→16 kHz, keeps 1 frame of 3, no filter). |
 
