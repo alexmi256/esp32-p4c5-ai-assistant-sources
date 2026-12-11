@@ -133,6 +133,25 @@ cd esp32-p4c5-ai-assistant-sources
 git submodule update --init --recursive
 ```
 
+## Toolchain & Board Preflight
+
+ESP-IDF is **not** vendored in this repository; install it at the system/user level and activate it in your shell before building firmware in `vendor/xiaozhi-esp32`:
+
+1. **Install ESP-IDF `>= 6.0.1`** with `esp32p4` target support (required by `vendor/xiaozhi-esp32/main/idf_component.yml`; verified with `ESP-IDF v6.1.1` via `/opt/esp-idf/export.sh`).
+   - On Linux, ensure your user has serial port permissions (`uucp` group on Arch, `dialout` on Debian/Ubuntu) for the J7 debug USB-C port (CH343P USB-UART, typically `/dev/ttyACM0`).
+   - Verify the toolchain: `idf.py --version`.
+2. **Flash the ESP32-C5 wireless co-processor (one-time)**:
+   - Set slide switch `S1` **DOWN** (ESP32-C5) and connect USB-C to **J7** (rightmost port).
+   - Flash the merged ESP-Hosted v2.12.9 binary at `0x0` (not `0x10000`):
+     ```bash
+     esptool --chip esp32c5 -p /dev/ttyACM0 -b 460800 write-flash 0x0 \
+       vendor/osptek-esp32p4c5/firmware/ESP32-C5_ESP-Hosted_v2.12.9_merged_0x0.bin
+     ```
+3. **Switch back to ESP32-P4** (`S1` **UP**) and verify detection:
+   ```bash
+   esptool --chip esp32p4 -p /dev/ttyACM0 chip-id
+   ```
+
 ## Pointers
 
 - **[PINOUTS.md](PINOUTS.md)** — pin-by-pin tables (§1 P4C5 headers, §2 SC2336 single-connection note, §3 LCD + adapter, §4 reSpeaker Flex 20-pin header, XIAO pads, and 24-pin FPC mic interface, §5 MAX98357, §6 speakers + power) and reference images.
