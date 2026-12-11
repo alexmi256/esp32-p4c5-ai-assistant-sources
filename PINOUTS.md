@@ -317,7 +317,7 @@ Type-C ports.
 | **P1** TF (micro-SD) card slot | Pin 1 DATA2 = GPIO41, pin 2 CD/DATA3 = GPIO42, pin 3 CMD = GPIO44, pin 4 VDD, pin 5 CLK = GPIO43, pin 6 VSS (GND), pin 7 DATA0 = GPIO39, pin 8 DATA1 = GPIO40, pin 9 SWITCH (card detect) = GPIO45, shell GND | 3.3 V | On-board SD slot. Unused by the Xiaozhi board; listed so its GPIOs (39–45) are not mistaken for free pins. |
 | **P2** power header (1×4P) | Pins 1–2 +3V3, pins 3–4 GND | 3.3 V | Power-only, no signals. |
 | **S1** slide switch (MINI MSK12C02) | Flash-target select | — | **Up = flash the ESP32-P4; down = flash the ESP32-C5.** Set UP (P4) for normal P4 flashing. (Schematic block "P4/C6下载切换".) |
-| **RESET button (`K1`)** | `ESP_RST` net (`R10` 10 kΩ pull-up, `C23` 1 µF) → `U10` (`4A`) | 3.3 V | Resets **P4 (`RST_P4`) when `S1` = UP**, and **C5 (`GPIO54` = `C5CHIP_PU` via `R28 0R`) when `S1` = DOWN**. |
+| **RESET button (`K1`)** | `ESP_RST` net → `U10` (`4A`) | 3.3 V | Resets **P4 (`RST_P4` via `R29 0R`; `R10` 10 kΩ pull-up and `C23` 1 µF are on `RST_P4`) when `S1` = UP**, and **C5 (`GPIO54` = `C5CHIP_PU` via `R28 0R`) when `S1` = DOWN**. |
 | **BOOT button (`K2`)** | `BOOT` net, via the download-switch mux (`U10` `3A`) | 3.3 V | Download-mode button (`GPIO35` via `R36` when `S1` = UP, `C6/C5_BOOT` via `R34` when `S1` = DOWN); do not assume it is GPIO0. |
 
 ---
