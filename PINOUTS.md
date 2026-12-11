@@ -86,18 +86,21 @@ unless noted):
 *Figure 1 — ESP32-P4C5 board, front. Source:
 `vendor/osptek-esp32p4c5/images/board-front_en.png` in the P4C5
 submodule. Top edge, left to right: USB-A host, middle Type-C J8
-(OTG/data), right Type-C J7 (debug/flashing). J2 is the upper 2×17
-header, J4 the lower 2×17 header; odd pins are the left column, even
-pins the right column of each header.*
+(OTG/data), right Type-C J7 (debug/flashing). With USB ports at the top,
+**J4 is the left 2×17 header and J2 is the right 2×17 header** (labelled
+"lower" and "upper" in the schematic symbols); odd pins are the left
+column, even pins the right column of each header.*
 
-Chip: Espressif ESP32-P4 (dual HP RISC-V + 1 LP RISC-V, up to 400 MHz),
-16 MB external serial NOR flash, 32 MB PSRAM in-package. Exact part
-number suffix (ESP32-P4NRW32 vs ESP32-P4NRW32X) is UNVERIFIED — the
-vendor docs never print it. Wi-Fi/BT comes from an ESP32-C5
-co-processor on the same 88-pin stamp-hole core module, linked to the P4
-by SDIO *inside* the module; the C5 SDIO pins are not broken out. The
-carrier also accepts a P4C6 core module, hence the C6/C5 dual labels on
-the schematic — this board is fitted with the C5 variant.
+Chip: Espressif **ESP32-P4NRW32X** (chip revision v3.x, dual HP RISC-V +
+1 LP RISC-V, up to 400 MHz — part number legible on the SoC marking in
+the Core Board and Module User Guide photos; Core Board README specifies
+revision v3.x), 16 MB external serial NOR flash, 32 MB PSRAM in-package.
+Wi-Fi/BT comes from an ESP32-C5 co-processor on the same 88-pin
+stamp-hole core module, linked to the P4 by SDIO + IO *inside* the
+module (Core Board User Guide p. 10, `c5-p4-connection.png`); the C5 SDIO
+pins are not broken out. The carrier also accepts a P4C6 core module,
+hence the C6/C5 dual labels on the schematic — this board is fitted with
+the C5 variant.
 
 ### 1.1 Shared I2C bus (GPIO7/8) — device census
 
@@ -111,13 +114,16 @@ I2C scan:
 | 0x30 | SC2336 camera (SCCB) | Sensor PID 0xCB3A. |
 | 0x68 | JD9366TC touch | Trust 0x68 first (all OSPTEK code); the JD9366TC datasheet contradicts itself (0x90h in §3.3, 0x5A in §10.3), so scan 0x48/0x5A/0x68 on first bring-up. Chip-ID read should return 0x9032. |
 
-Caveats: the ES8311 may not ACK a scan until MCLK runs; the AIC3104
-will ACK at 0x18 whenever the XVF3800 board is powered. An unpowered
-XVF3800 plugged into the bus clamps SDA/SCL toward ~1.06 V via its
-R72/R73 pull-ups to dead VDDIO — **power the XVF3800 whenever it is
-wired to the I2C bus**, or the whole shared bus reads garbage.
+Caveats: ES8311 I2C ACK behaviour with MCLK stopped is **UNVERIFIED
+locally** (no ES8311 datasheet is in the repo, and startup guidance /
+field reports disagree — treat ES8311 as possibly silent on a scan until
+MCLK runs unless bench-checked with MCLK stopped); the AIC3104 will ACK
+at 0x18 whenever the XVF3800 board is powered. An unpowered XVF3800
+plugged into the bus clamps SDA/SCL toward ~1.06 V via its on-board
+4.7 kΩ pull-ups to dead VDDIO — **power the XVF3800 whenever it is wired
+to the I2C bus**, or the whole shared bus reads garbage.
 
-### 1.2 Header J2 (upper, 2×17P, 2.54 mm) — FULL pin-by-pin
+### 1.2 Header J2 (right on board / upper in schematic, 2×17P, 2.54 mm) — FULL pin-by-pin
 
 Source: P4C5 schematic V1.5, "引出IO" (broken-out IO) block. Odd pins
 left column, even pins right column.
@@ -144,22 +150,22 @@ left column, even pins right column.
 | 18 | GPIO41 | In/out — SD card DATA2 | 3.3 V | **Used** (TF card P1-1). Do not reuse. |
 | 19 | GPIO38 | In — UART debug RX (DBG_RX0) | 3.3 V | **Used / strapping.** Strapping pin — do not drive at reset. |
 | 20 | GPIO39 | In/out — SD card DATA0 | 3.3 V | **Used** (TF card P1-7). Do not reuse. |
-| 21 | GPIO36 | Debug / auto-download | 3.3 V | **Used / strapping.** Strapping pin — do not drive at reset. |
+| 21 | GPIO36 | Strapping (Download Boot) | 3.3 V | **Strapping pin (`R24` 10 kΩ pull-up to +3V3).** Not wired to CH343P/U7/U10 auto-download; sets Boot Mode (with GPIO35/37/38) — do not drive low at reset. |
 | 22 | GPIO37 | Out — UART debug TX (DBG_TX0) | 3.3 V | **Used / strapping.** Strapping pin — do not drive at reset. |
 | 23 | GPIO34 | Strapping pin | 3.3 V | **Strapping — avoid.** No peripheral assigned; do not drive at reset. |
 | 24 | GPIO35 | Strapping pin (BOOT / download mode) | 3.3 V | **Strapping — must stay HIGH at reset for normal boot.** Low at reset = download boot. Also involved in the BOOT-button / download-switch network (§1.7). Do not wire anything to it. |
-| 25 | GPIO32 | Free GPIO (labelled I3C_SCL) | 3.3 V | Free as a bare GPIO. Reserved for the I2S2 fallback for the MAX98357 (§5) / MCLK test pin — do not spend it casually. Whether the P4 implements I3C here is UNVERIFIED and irrelevant to this project. |
-| 26 | GPIO33 | Free GPIO (labelled I3C_SDA) | 3.3 V | Free as a bare GPIO. Reserved for the I2S2 fallback for the MAX98357 (§5) — do not spend it casually. Whether the P4 implements I3C here is UNVERIFIED and irrelevant to this project. (It was previously reserved as an MCLK trial pin; the Flex MCLK is an output from the XVF3800 and must not be driven — §4.5.) |
+| 25 | GPIO32 | Free GPIO (`I3C_MST_SCL_PAD`) | 3.3 V | Free as a bare GPIO (I3C controller pad verified in ESP32-P4 datasheet Table 2-8). Reserved for the I2S2 fallback for the MAX98357 (§5) — do not spend it casually. |
+| 26 | GPIO33 | Free GPIO (`I3C_MST_SDA_PAD`) | 3.3 V | Free as a bare GPIO (I3C controller pad verified in ESP32-P4 datasheet Table 2-8). Reserved for the I2S2 fallback for the MAX98357 (§5) — do not spend it casually. (Previously reserved as an MCLK trial pin; Flex MCLK `X1D11` is a 24.576 MHz output and must not be driven — §4.5.) |
 | 27 | GPIO30 | Out — I2S1 DOUT (playback + AEC reference) | 3.3 V | **Used.** Fans out to Flex header pin 3 (DATA0) **and** MAX98357 DIN. Same TX stream feeds both — this is what gives the XVF3800 its AEC far-end reference. |
 | 28 | GPIO31 | Free GPIO | 3.3 V | Free. (An alternative table put I2S TX here — wrong for the draft firmware; the draft uses GPIO30.) |
-| 29 | GPIO28 | **In — I2S1 WS / LRCK from the XVF3800 (master)** | 3.3 V | **Used.** From Flex header pin 2 and MAX98357 LRC. 48 kHz. |
-| 30 | GPIO29 | In — I2S1 DIN (processed mic stream) | 3.3 V | **Used.** From Flex header pin 19 (DATA1). Left slot = mono mic. |
+| 29 | GPIO28 | **In — I2S1 WS / LRCK from the XVF3800 (master)** | 3.3 V | **Used.** From Flex header pin 2 and MAX98357 LRC. 16 kHz (measured on `l48k2ch_v1.0.4` in Flex Issue #2) or 48 kHz (factory Circular units) — confirm on bench (§4.5). |
+| 30 | GPIO29 | In — I2S1 DIN (processed mic stream) | 3.3 V | **Used.** From Flex header pin 19 (DATA1). Stereo processed out: ch0 (left) = comms (AEC), ch1 (right) = ASR (MakerGuides uses slot 1). |
 | 31 | GPIO26 | Out — camera reset (CSI_RST) | 1.8 V | **Used. Open-drain only** — schematic note: "camera reset pin level is 1.8 V, IO should use open-drain output" (via diode D16, 10 kΩ pull-up R20 to 1V8). To camera J1 pin 17. |
-| 32 | GPIO27 | **In — I2S1 BCLK from the XVF3800 (master)** | 3.3 V | **Used.** From Flex header pin 20 and MAX98357 BCLK. 3.072 MHz @ 48 kHz, 32-bit stereo. |
-| 33 | GPIO24 | USB OTG (USB1P1_N, D−) | USB | **Used** (USB OTG data). Do not reuse. |
-| 34 | GPIO25 | USB OTG (USB1P1_P, D+) | USB | **Used** (USB OTG data). Do not reuse. |
+| 32 | GPIO27 | **In — I2S1 BCLK from the XVF3800 (master)** | 3.3 V | **Used.** From Flex header pin 20 and MAX98357 BCLK. 32-bit stereo slots (`1.024 MHz @ 16 kHz` per Flex Issue #2, or `3.072 MHz @ 48 kHz` — see §4.5). |
+| 33 | GPIO24 | GPIO24 (`USB1P1_N0`, FS PHY / USB Serial-JTAG) | 3.3 V / USB FS | **Broken out on J2-33 only — NOT wired to any USB port on the carrier** (HS USB 2.0 OTG uses Core Board dedicated `DM/DP`, pins 48/49). Defaults to internal USB Serial/JTAG PHY at reset until reconfigured via `IO_MUX` (P4 datasheet §2.3.4). |
+| 34 | GPIO25 | GPIO25 (`USB1P1_P0`, FS PHY / USB Serial-JTAG) | 3.3 V / USB FS | **Broken out on J2-34 only — NOT wired to any USB port on the carrier** (HS USB 2.0 OTG uses Core Board dedicated `DM/DP`, pins 48/49). Defaults to internal USB Serial/JTAG PHY at reset until reconfigured via `IO_MUX` (P4 datasheet §2.3.4). |
 
-### 1.3 Header J4 (lower, 2×17P, 2.54 mm) — FULL pin-by-pin
+### 1.3 Header J4 (left on board / lower in schematic, 2×17P, 2.54 mm) — FULL pin-by-pin
 
 Source: P4C5 schematic V1.5, "引出IO" block. Odd pins left column,
 even pins right column.
@@ -171,29 +177,29 @@ even pins right column.
 | 3 | GND | Ground | 0 V | — |
 | 4 | GND | Ground | 0 V | — |
 | 5 | +3V3 | Power out (3.3 V rail) | 3.3 V | From the TLV62569 buck. Check for 3.3 V ↔ GND shorts before power-on. |
-| 6 | GPIO54 | — | 3.3 V | **Treat as unusable.** Broken out, but tied into the C6/C5 BOOT selection network (via 0R R28 in the download-switch mux, §1.7). Exact function beyond that is UNVERIFIED (see open question: core-board docs). |
-| 7 | GPIO0 | GPIO with boot caveats | 3.3 V | Free with caveats: GPIO0 is *not* the primary download-mode strap on the P4 (unlike older ESP32s), but it has boot-related behaviour — do not drive it at reset without checking the P4 boot-mode docs. |
-| 8 | +3V3 | Power out (3.3 V rail) | 3.3 V | As pin 5. |
-| 9 | C6_IO15 / C5_IO28 | ESP32-C5 co-processor IO28 | 3.3 V* | **Not a P4 GPIO.** C5 co-processor pin, broken out. Do not use as P4 GPIO. Exact C5 function UNVERIFIED in this document. (*3.3 V domain assumed — UNVERIFIED, do not drive.) |
-| 10 | C6_IO14 / C5_IO27 | ESP32-C5 co-processor IO27 | 3.3 V* | **Not a P4 GPIO.** As pin 9. (0R R54 selects this net.) |
-| 11 | C6_IO13 / C5_IO26 | ESP32-C5 co-processor IO26 | 3.3 V* | **Not a P4 GPIO.** As pin 9. |
-| 12 | C6_IO9 / C5_IO25 | ESP32-C5 co-processor IO25 | 3.3 V* | **Not a P4 GPIO.** As pin 9. (0R R56 selects this net.) |
-| 13 | C6_IO8 / C5_IO24 | ESP32-C5 co-processor IO24 | 3.3 V* | **Not a P4 GPIO.** As pin 9. |
-| 14 | C6_IO7 / C5_IO23 | ESP32-C5 co-processor IO23 | 3.3 V* | **Not a P4 GPIO.** As pin 9. |
-| 15 | C6_IO6 / C5_IO6 | ESP32-C5 co-processor IO6 | 3.3 V* | **Not a P4 GPIO.** As pin 9. |
-| 16 | C6_IO5 / C5_IO5 | ESP32-C5 co-processor IO5 | 3.3 V* | **Not a P4 GPIO.** As pin 9. |
-| 17 | C6_IO4 / C5_IO4 | ESP32-C5 co-processor IO4 | 3.3 V* | **Not a P4 GPIO.** As pin 9. |
-| 18 | GPIO1 | Free GPIO | 3.3 V | Free. |
-| 19 | GPIO2 | Free GPIO (LP GPIO; pad-JTAG MTCK at reset) | 3.3 V | Free. LP GPIO — the only kind that can wake the chip from deep sleep. Caveat: conflicts with pin-JTAG debugging (MTCK at reset). (An alternative proposal put it forward for touch INT — wrong as viable, see §3.3.) |
-| 20 | GPIO3 | Free GPIO | 3.3 V | Free. |
-| 21 | GPIO4 | In — LCD tearing effect (TE) | 1.8 V | **Used** (optional). Via adapter J3-4. Panel-side 1.8 V logic. Optional wire. |
-| 22 | GPIO5 | Out — LCD reset (LCD_RST) | 3.3 V pin / 1.8 V net | **Used** (optional). Via adapter J3-3. **Pull-low-only (open-drain)** — diode-coupled (D2, 1N4148) on the adapter, pulled up to 1.8 V by R5 10 kΩ. Drive open-drain: pull low to reset, high-Z otherwise. Never drive high (reverse-bias, harmless but useless). Low level is marginal by design (~0.4–0.5 V vs panel VIL max 0.54 V); the adapter K1 button is the reliable reset path. |
-| 23 | GPIO6 | Out — touch reset (TP_RST) | 3.3 V pin / 1.8 V net | **Used** (optional). Via adapter J3-5. **Pull-low-only (open-drain)** — diode-coupled (D3, 1N4148), pulled up to 1.8 V by R6 10 kΩ. Same drive rules as GPIO5. Needed for warm-reboot touch recovery: DSI SWRESET (0x01) is display-only and does not reset touch. |
+| 6 | +3V3 | Power out (3.3 V rail) | 3.3 V | As pin 5 (confirmed on V1.5/V1.3 schematics and PCB silkscreen). |
+| 7 | GPIO0 | Free GPIO (`LP_GPIO0` / `XTAL_32K_N`) | 3.3 V | Free. Not a strapping pin on ESP32-P4 and has no boot-mode behaviour (ESP32-P4 datasheet §3). |
+| 8 | GPIO54 | ESP32-C5 chip enable (`C5CHIP_PU`) / RESET mux | 3.3 V | **Treat as unusable.** Internally wired to **`C5CHIP_PU`** (Core User Guide p. 10, `c5-p4-connection.png`) and via `R28 (0R)` to `U10` 4B1 (`ESP_RST` **RESET** mux, active when `S1` = down/C5 — §1.7). Do not wire as a general GPIO. |
+| 9 | C6_IO15 / C5_IO28 | ESP32-C5 co-processor IO28 (strapping) | 3.3 V | **Not a P4 GPIO.** C5 co-processor strapping pin, broken out (`R55 0R` populated to `C6/C5_BOOT` on V1.5). Do not use as P4 GPIO; 3.3 V domain verified (C5 powered from `3V3`). |
+| 10 | C6_IO14 / C5_IO27 | ESP32-C5 co-processor IO27 (strapping) | 3.3 V | **Not a P4 GPIO.** C5 strapping pin (`R54 0R` populated to `C6/C5_BOOT` on V1.5). Do not use as P4 GPIO. |
+| 11 | C6_IO13 / C5_IO26 | ESP32-C5 co-processor IO26 (strapping) | 3.3 V | **Not a P4 GPIO.** C5 strapping pin (`pin-definition_EN.md` pin 8). Do not use as P4 GPIO. |
+| 12 | C6_IO9 / C5_IO25 | ESP32-C5 co-processor IO25 (strapping) | 3.3 V | **Not a P4 GPIO.** C5 strapping pin. (`R56 0R` is the C6 option and is **unpopulated** on V1.5 P4C5.) Do not use as P4 GPIO. |
+| 13 | C6_IO8 / C5_IO24 | ESP32-C5 co-processor IO24 | 3.3 V | **Not a P4 GPIO.** C5 co-processor pin, broken out. Do not use as P4 GPIO. |
+| 14 | C6_IO7 / C5_IO23 | ESP32-C5 co-processor IO23 | 3.3 V | **Not a P4 GPIO.** As pin 13. |
+| 15 | C6_IO6 / C5_IO6 | ESP32-C5 co-processor IO6 | 3.3 V | **Not a P4 GPIO.** As pin 13. |
+| 16 | C6_IO5 / C5_IO5 | ESP32-C5 co-processor IO5 | 3.3 V | **Not a P4 GPIO.** As pin 13. |
+| 17 | C6_IO4 / C5_IO4 | ESP32-C5 co-processor IO4 | 3.3 V | **Not a P4 GPIO.** As pin 13. |
+| 18 | GPIO1 | Free GPIO (`LP_GPIO1` / `XTAL_32K_P`) | 3.3 V | Free. LP GPIO (deep-sleep wake capable). |
+| 19 | GPIO2 | Free GPIO (`LP_GPIO2` / pad-JTAG `MTCK` at reset) | 3.3 V | Free. LP GPIO (deep-sleep wake capable). Caveat: conflicts with pin-JTAG debugging (`MTCK` at reset). (An alternative proposal put it forward for touch INT — wrong as viable, see §3.3.) |
+| 20 | GPIO3 | Free GPIO (`LP_GPIO3` / pad-JTAG `MTDI` at reset) | 3.3 V | Free. LP GPIO (deep-sleep wake capable); conflicts with pin-JTAG `MTDI` at reset. |
+| 21 | GPIO4 | In — LCD tearing effect (TE) | 1.8 V | **Used (optional).** Via carrier `R3 (0R)` / adapter J3-4 (silkscreen `LCD_TE`). Panel-side 1.8 V logic (`VOH = 1.6–1.8 V`) into P4 3.3 V-domain `VIH` (2.475 V) — same out-of-spec margin issue as `GPIO21` (`TP_INT`). Unused in OSPTEK examples (`avoid_tearing = false`). Optional wire. |
+| 22 | GPIO5 | Out — LCD reset (LCD_RST) | 3.3 V pin / 1.8 V net | **Used (optional).** Via carrier `R2 (0R)` (with `R53` 10 kΩ pull-up to `+3V3` and `C14` 0.1 µF to GND on carrier) / adapter J3-3. **Pull-low-only (open-drain)** — diode-coupled (`D2`, 1N4148) on the adapter, pulled up to 1.8 V by `R5` 10 kΩ. Drive open-drain: pull low to reset, high-Z otherwise. Carrier `R53` reverse-biases `D2` when Hi-Z. Low level is marginal by design (~0.4–0.5 V vs panel VIL max 0.54 V); the adapter K1 button is the reliable reset path. |
+| 23 | GPIO6 | Out — touch reset (`TP_RST`) / **internal C5 `GPIO2`!** | 3.3 V pin / 1.8 V net | **Used (optional) — CAUTION: internal P4↔C5 link.** Core User Guide p. 10 & `c5-p4-connection.png` show **P4 `GPIO6` is internally wired to ESP32-C5 `GPIO2`** (`MTMS`, a C5 JTAG/strapping pin with no chip boot-mode effect — C5 boot mode uses `GPIO26–28`). Whether OSPTEK's C5 firmware (`ESP-Hosted v2.12.9`) drives `C5 GPIO2` is an **open bench check** (Appendix #10); verify before driving `GPIO6` for `TP_RST` (via `R9 0R` / adapter J3-5, silkscreen `TP_RST`). On the adapter side, `D3` (1N4148) + `R6` 10 kΩ to 1.8 V require pull-low-only (open-drain) drive. Needed for warm-reboot touch recovery: DSI SWRESET (0x01) is display-only. |
 | 24 | GPIO7 | In/out — I2C SDA (shared bus) | 3.3 V | **Used.** Shared bus: ES8311 + SC2336 SCCB (via 1.8 V shifter) + JD9366TC touch + XVF3800 (0x2C). See §1.1. |
-| 25 | GPIO8 | In/out — I2C SCL (shared bus) | 3.3 V | **Used.** Shared bus, as GPIO7. **Note: GPIO8 is J4 pin 25, not pin 26** (J4 pin 26 is GPIO9, I2S0 DIN to the ES8311). |
-| 26 | GPIO9 | In — I2S0 DIN (ES8311 → P4) | 3.3 V | **Used** (on-board ES8311, I2S0). Not part of the XVF3800/MAX98357 route; available as a bring-up fallback. |
+| 25 | GPIO8 | In/out — I2C SCL (shared bus) | 3.3 V | **Used.** Shared bus, as GPIO7. **Note: GPIO8 is J4 pin 25, not pin 26** (J4 pin 26 is GPIO9, I2S0 DOUT to the ES8311). |
+| 26 | GPIO9 | **Out — I2S0 DOUT (P4 → ES8311 `DSDIN`)** | 3.3 V | **Used** (on-board ES8311, I2S0 DAC data in). Not part of the XVF3800/MAX98357 route; available as a bring-up fallback. |
 | 27 | GPIO10 | Out — I2S0 LRCK (ES8311) | 3.3 V | **Used** (on-board ES8311, I2S0). |
-| 28 | GPIO11 | Out — I2S0 DOUT (ES8311) | 3.3 V | **Used** (on-board ES8311, I2S0). |
+| 28 | GPIO11 | **In — I2S0 DIN (ES8311 `ASDOUT` → P4)** | 3.3 V | **Used** (on-board ES8311, I2S0 ADC data out). |
 | 29 | GPIO12 | Out — I2S0 BCLK (ES8311) | 3.3 V | **Used** (on-board ES8311, I2S0). |
 | 30 | GPIO13 | Out — I2S0 MCLK (ES8311) | 3.3 V | **Used** (on-board ES8311, I2S0). |
 | 31 | GPIO20 | Out — LCD backlight (LCD_BL) | 3.3 V | **Used. Designated backlight pin.** Via adapter J3-1. Backlight defaults ON (10 kΩ pull-up on adapter); drive low to turn off. 25 kHz LEDC PWM dims via the SY7200 EN/PWM input (see §3.3). |
@@ -203,39 +209,47 @@ even pins right column.
 
 ### 1.4 GPIO status summary (single view)
 
-Free P4 GPIOs per the schematic: **1, 2, 3, 22, 23, 27, 28, 29, 30, 31,
-32, 33, 34, 35, 46, 47, 48, 49, 50, 51, 52** — all on J2/J4 — plus
-GPIO0 with boot caveats. **GPIO54** is broken out (J4-6) but tied into
-the C5/C6 BOOT network — treat as unusable. **GPIO14–19 never appear
-in the schematic** — not on any header, presumably consumed inside the
-core module (likely P4↔C5 SDIO — **UNVERIFIED**); treat as
-internal-only, not available.
+Free P4 GPIOs per the schematic (excluding strapping pins GPIO34–38):
+**0, 1, 2, 3, 22, 23, 27, 28, 29, 30, 31, 32, 33, 46, 47, 48, 49, 50,
+51, 52** — all on J2/J4 (of which GPIO27–30 are assigned to I2S1 in this
+project; GPIO24/25 are broken out on J2-33/34 only and default to the
+internal USB Serial/JTAG PHY until reconfigured via `IO_MUX`).
+**GPIO54** is broken out (**J4-8**) and internally tied to **`C5CHIP_PU`**
+(C5 reset/enable) and via `R28 (0R)` to the **`ESP_RST`** reset mux
+(`U10` 4B1) — treat as unusable. **GPIO14–19** never appear on the
+carrier headers because they are **VERIFIED internal-only P4↔C5 SDIO**
+links inside the core module (`ESP32-P4C5-Core_User Guide` p. 10 &
+`c5-p4-connection.png`: `GPIO14–17 = SDIO_D0–D3`, `GPIO18 = SDIO_CLK`,
+`GPIO19 = SDIO_CMD` ↔ C5 `GPIO8, 7, 14, 13, 9, 10`).
 
-Already-used GPIOs: 4 (LCD_TE), 5 (LCD_RST), 6 (TP_RST), 7/8 (I2C),
-9–13 (I2S0 → ES8311), 20 (LCD_BL), 21 (TP_INT), 24/25 (USB OTG),
-26 (CSI_RST), 36 (debug), 37/38 (UART), 39–45 (SD card), 53 (NS4150
-amp enable).
+Already-used GPIOs: 4 (`LCD_TE`), 5 (`LCD_RST`), 6 (`TP_RST` — **also
+internally wired to ESP32-C5 `GPIO2`**, see §1.3), 7/8 (`I2C`), 9–13
+(`I2S0 → ES8311`), 20 (`LCD_BL`), 21 (`TP_INT`), 26 (`CSI_RST`), 36
+(Download Boot strap `R24` 10 kΩ PU), 37/38 (`UART0` debug), 39–45 (`SD`
+card), 53 (`NS4150` amp enable). (HS USB 2.0 OTG on USB-A/J8 uses Core
+Board dedicated `DM/DP`, pins 48/49 — **not** GPIO24/25.)
 
 **Strapping pins — avoid driving at reset: GPIO34, 35, 36, 37, 38.
 GPIO35 must stay high at reset for normal boot** (low at reset =
-download boot). ESP32-P4 differs from older ESP32s: GPIO0 is *not*
-the primary download-mode strap.
+download boot). ESP32-P4 differs from older ESP32s: GPIO0 is *not* a
+strapping pin and has no boot-mode behaviour.
 
 Reserved for future use in this design (free, but do not spend
 casually): GPIO31/32/33 for the separate-I2S2 MAX98357 fallback
-(§5); GPIO33 as the MCLK trial pin (§4.4); GPIO49/50 as the preferred
-future dedicated-I2C pair (never GPIO27/28 — those are the I2S1
-clocks). If the optional PoE-Ethernet adapter were ever fitted, it
-uses RMII on GPIO33, 34, 35, 36, 47, 49, 50, 51, 52, 53 — a latent
-conflict, not a current one.
+(§5; GPIO33 is no longer an MCLK trial pin since Flex `X1D11` is a
+24.576 MHz output — §4.5); GPIO49/50 as the preferred future
+dedicated-I2C pair (never GPIO27/28 — those are the I2S1 clocks). If the
+optional PoE-Ethernet adapter were ever fitted, it uses RMII on GPIO33,
+34, 35, 36, 47, 49, 50, 51, 52, 53 — a latent conflict, not a current
+one.
 
 On-board audio (exists — bring-up fallback, not the recommended route):
 **ES8311** codec (U11, mono), I2S0 MCLK GPIO13 / BCLK GPIO12 / LRCK
-GPIO10 / DOUT GPIO11 / DIN GPIO9, I2C GPIO7/8, address **0x18** (CE pin
-20 → R37 10 kΩ → GND). Analog MEMS mic (LMA3729T421-OA1) into ES8311
-MIC1P/N. **NS4150B** mono Class-D amp (U13, 3 W), enable GPIO53, output
-to speaker header J9 (§1.6). No headphone jack, no second mic on the
-carrier.
+GPIO10 / DOUT GPIO9 (`DSDIN`) / DIN GPIO11 (`ASDOUT`), I2C GPIO7/8,
+address **0x18** (CE pin 20 → R37 10 kΩ → GND). Analog MEMS mic
+(LMA3729T421-OA1) into ES8311 MIC1P/N. **NS4150B** mono Class-D amp
+(U13, 3 W), enable GPIO53, output to speaker header J9 (§1.7). No
+headphone jack, no second mic on the carrier.
 
 ### 1.5 Camera connector J1 (front, 24P FPC) — single connection, no table
 
@@ -243,10 +257,10 @@ The bundled SC2336 camera FPC plugs into front J1 and nowhere else.
 See §2 for the camera note. P4-side facts that matter here: SCCB is the
 shared I2C bus GPIO7/8, level-shifted to 1.8 V by the TXS0102 (U5);
 CSI_RST is GPIO26 (J2-31), open-drain, 1.8 V; MCLK is a dedicated
-24 MHz crystal (X1) on the P4C5, not a GPIO. There is also a rear 15P
-MIPI-CSI connector, **J5** (Raspberry-Pi-compatible, same CSI lanes +
-I2C + CSI_RST + 3V3) — unused in this build; do not plug the bundled
-camera into J5.
+24 MHz active 1.8 V crystal oscillator (`X1`) on the P4C5, not a GPIO.
+There is also a rear 15P MIPI-CSI connector, **J5**
+(Raspberry-Pi-compatible, same CSI lanes + I2C + CSI_RST + 3V3) —
+unused in this build; do not plug the bundled camera into J5.
 
 ### 1.6 Display connectors J6 (rear, 15P DSI) and J3 (front, 30P DSI)
 
@@ -258,14 +272,14 @@ wire it pin by pin. Only 2 of the panel's 4 DSI lanes reach the host
 | Pin | Signal | Direction / function | Voltage | Notes |
 |---|---|---|---|---|
 | 1 | GND | Ground | 0 V | — |
-| 2 | DSI_D1_N | In — DSI data lane 1 − | Differential (~200 mV) | From adapter J2-2. |
-| 3 | DSI_D1_P | In — DSI data lane 1 + | Differential (~200 mV) | From adapter J2-3. |
+| 2 | DSI_D1_N | **Out** — DSI data lane 1 − | Differential (~200 mV) | **To** adapter J2-2. |
+| 3 | DSI_D1_P | **Out** — DSI data lane 1 + | Differential (~200 mV) | **To** adapter J2-3. |
 | 4 | GND | Ground | 0 V | — |
-| 5 | DSI_CLK_N | In — DSI clock − | Differential (~200 mV) | From adapter J2-5. |
-| 6 | DSI_CLK_P | In — DSI clock + | Differential (~200 mV) | From adapter J2-6. |
+| 5 | DSI_CLK_N | **Out** — DSI clock − | Differential (~200 mV) | **To** adapter J2-5. |
+| 6 | DSI_CLK_P | **Out** — DSI clock + | Differential (~200 mV) | **To** adapter J2-6. |
 | 7 | GND | Ground | 0 V | — |
-| 8 | DSI_D0_N | In — DSI data lane 0 − | Differential (~200 mV) | From adapter J2-8. |
-| 9 | DSI_D0_P | In — DSI data lane 0 + | Differential (~200 mV) | From adapter J2-9. |
+| 8 | DSI_D0_N | **Out** (`In/out` for BTA readback) — DSI data lane 0 − | Differential (~200 mV) | **To** adapter J2-8. |
+| 9 | DSI_D0_P | **Out** (`In/out` for BTA readback) — DSI data lane 0 + | Differential (~200 mV) | **To** adapter J2-9. |
 | 10 | GND | Ground | 0 V | — |
 | 11 | I2C_SCL (GPIO8) | In/out — touch I2C clock | 3.3 V (P4 side) | To adapter J2-11; level-shifted to 1.8 V on the adapter. Touch addr 0x68. |
 | 12 | I2C_SDA (GPIO7) | In/out — touch I2C data | 3.3 V (P4 side) | To adapter J2-12; level-shifted to 1.8 V on the adapter. |
@@ -275,12 +289,14 @@ wire it pin by pin. Only 2 of the panel's 4 DSI lanes reach the host
 
 **J3 (front, 30P 0.5 mm FPC, "MIPI DSI")** is the P4C5's own direct
 panel connector (YDP400BT001-V4) — **unused in this build** (the panel
-connects via the adapter and J6 instead). Its pins 1–3 carry VLED from
-the on-board U2 SY7200 boost (GPIO20 EN), which therefore runs
-open-circuit into its over-voltage protection with the adapter fitted —
-a specified protection mode at ~2 mW, accepted (see §3.3). No pin table
-is given for J3: it is not wired in this build; consult the P4C5
-schematic V1.5 "MIPI DSI" block if it is ever needed.
+connects via the adapter and J6 instead; note `J3` pins 6/7/25/26/27/28
+still tie via `0 Ω` resistors `R2/R3/R6/R7/R8/R9` to `GPIO5/4/21/7/8/6`,
+with `R53` 10 kΩ PU to `+3V3` and `C14` 0.1 µF to GND on `GPIO5`). Its
+pins 1–3 carry VLED from the on-board U2 SY7200 boost (GPIO20 EN), which
+therefore runs open-circuit into its over-voltage protection with the
+adapter fitted — a specified protection mode at ~2 mW, accepted (see
+§3.3). No pin table is given for J3: it is not wired in this build;
+consult the P4C5 schematic V1.5 "MIPI DSI" block if it is ever needed.
 
 ### 1.7 USB ports, speaker header, power header, switches and buttons
 
@@ -288,8 +304,8 @@ USB ports, top edge, left to right:
 
 | Connector | Signal / function | Voltage | Notes |
 |---|---|---|---|
-| USB-A (leftmost) | Host — P4 high-speed USB 2.0 OTG (GPIO24/25) via TS3USB221 mux; VBUS switched by MT9700, ~1.3 A limit | 5 V out | **Host output only. Never back-power through it.** For peripherals, not for powering the board. |
-| Type-C, middle (**J8**) | Data / OTG port — P4 high-speed USB 2.0 (480 Mbps); also a 5 V power input (VIN2_5V) | 5 V in | Sanctioned 5 V input (diode-ORed by LM66200 into VIN_5V). |
+| USB-A (leftmost) | Host — P4 high-speed USB 2.0 OTG (Core Board dedicated `DP/DM`, pins 49/48) via TS3USB221 mux (`U15`); VBUS switched by MT9700, ~1.3 A limit | 5 V out | **Host output only. Never back-power through it.** For peripherals, not for powering the board. |
+| Type-C, middle (**J8**) | Data / OTG port — P4 high-speed USB 2.0 (480 Mbps, Core Board `DP/DM` via `U15`); also a 5 V power input (VIN2_5V) | 5 V in | Sanctioned 5 V input (diode-ORed by LM66200 into VIN_5V). |
 | Type-C, rightmost (**J7**) | Debug / flashing port — CH343P USB-UART only; also a 5 V power input (VIN1_5V) | 5 V in | Sanctioned 5 V input. No high-speed USB data. Flashing/logging port. |
 
 No dedicated JTAG connector; flashing/debug is via the CH343P USB-UART
@@ -302,8 +318,8 @@ Type-C ports.
 | **P1** TF (micro-SD) card slot | Pin 1 DATA2 = GPIO41, pin 2 CD/DATA3 = GPIO42, pin 3 CMD = GPIO44, pin 4 VDD, pin 5 CLK = GPIO43, pin 6 VSS (GND), pin 7 DATA0 = GPIO39, pin 8 DATA1 = GPIO40, pin 9 SWITCH (card detect) = GPIO45, shell GND | 3.3 V | On-board SD slot. Unused by the Xiaozhi board; listed so its GPIOs (39–45) are not mistaken for free pins. |
 | **P2** power header (1×4P) | Pins 1–2 +3V3, pins 3–4 GND | 3.3 V | Power-only, no signals. |
 | **S1** slide switch (MINI MSK12C02) | Flash-target select | — | **Up = flash the ESP32-P4; down = flash the ESP32-C5.** Set UP (P4) for normal P4 flashing. (Schematic block "P4/C6下载切换".) |
-| **RESET button** | RST_P4 net (R10 10 kΩ pull-up, C23 1 µF) | 3.3 V | Board reset. |
-| **BOOT button** | BOOT net, via the download-switch mux (U10) with GPIO35 | 3.3 V | Download-mode button. Exact button-to-net routing is in the schematic "P4/C6下载切换" block; do not assume it is GPIO0. |
+| **RESET button (`K1`)** | `ESP_RST` net → `U10` (`4A`) | 3.3 V | Resets **P4 (`RST_P4` via `R29 0R`; `R10` 10 kΩ pull-up and `C23` 1 µF are on `RST_P4`) when `S1` = UP**, and **C5 (`GPIO54` = `C5CHIP_PU` via `R28 0R`) when `S1` = DOWN**. |
+| **BOOT button (`K2`)** | `BOOT` net, via the download-switch mux (`U10` `3A`) | 3.3 V | Download-mode button (`GPIO35` via `R36` when `S1` = UP, `C6/C5_BOOT` via `R34` when `S1` = DOWN); do not assume it is GPIO0. |
 
 ---
 
@@ -331,20 +347,23 @@ Brief facts, for bring-up only:
 |---|---|
 | Sensor | SmartSens SC2336, 2 MP CMOS, 1/3", rolling shutter, 1928×1088 active (1920×1080 output), 30 fps max at 1080p, 2-lane MIPI CSI-2, RAW8/RAW10 BGGR Bayer |
 | Control | SCCB (I²C-compatible) on shared bus GPIO7/8, 100 kHz, 7-bit address **0x30**, PID **0xCB3A**; level-shifted to 1.8 V by TXS0102 (U5) |
-| Clock | MCLK **24 MHz dedicated crystal (X1)** on the P4C5 — not a GPIO, nothing to wire |
+| Clock | MCLK **24 MHz active 1.8 V crystal oscillator (X1)** on the P4C5 — not a GPIO, nothing to wire |
 | Reset | CSI_RST = **GPIO26** (J2-31), open-drain, 1.8 V; no PWDN pin |
-| Power (from J1) | AVDD 2.8 V, IOVDD/DOVDD 1.8 V, DVDD per J1 labelling — see the measurement note below |
+| Power (from J1) | AVDD 2.8 V, IOVDD/DOVDD 1.8 V; DVDD supplied internally by SC2336 on-chip LDO (FPC pins 23–24 tied to AVDD) |
 | Driver | ESP-IDF `espressif/esp_cam_sensor` includes a full SC2336 driver; xiaozhi uses `esp_video` (SC2336 is a named-supported sensor) |
 
 **Measure before trusting one label:** J1 pin 24 is named AVDD2V8 on the
 J1 symbol, but the feeding LDO's second output is labelled 3V0 on the
-schematic (U1 VRD1830MLX VOUT1 = 3V0). Measure pin 24 with the board
-powered. SC2336 AVDD absolute maximum is 3.4 V, so 3.0 V would still be
-safe — but record the actual value. (J1 pin 23 is labelled DVDD1V5;
-the SC2336 DVDD voltage is UNVERIFIED from the datasheet text
-available — secondary schematics show 1.2 V. This only matters if the
-camera module is ever re-wired by hand; through the bundled FPC it
-just works.)
+schematic (`U1` `VRD1830MLX` **`VOUT2` = `3V0`**; `VOUT1` = `1V8`).
+Measure pin 24 with the board powered. SC2336 AVDD absolute maximum is
+3.4 V (`SC2336_Datasheet_V0.7.pdf` Table 3-1 p. 27), so 3.0 V is still
+within spec — record the actual value. (On `J1` pin 23, the carrier
+schematic labels `DVDD1V5` / `1V5` as an unpowered floating net for
+OV2710 compatibility; `SC2336_Datasheet_V0.7.pdf` pp. 2, 8 confirms
+`DVDD` is supplied by an internal on-chip LDO (`DVDD 内供`),
+`ESP32-P4-Camera_Spec.pdf` p. 3 lists `DVDD: NC` with FPC pins 23–24
+both assigned to `AVDD 2.8V`, and the schematics note the SC2336 FPC
+bridges pins 23–24 together.)
 
 Full detail: `vendor/osptek-esp32p4c5/docs/ESP32-P4-Camera_Spec.pdf`
 (Ch. 3, 24-pin FPC) and `vendor/osptek-esp32p4c5/docs/SC2336_Datasheet_V0.7.pdf`.
@@ -359,19 +378,24 @@ Full detail: `vendor/osptek-esp32p4c5/docs/ESP32-P4-Camera_Spec.pdf`
 `vendor/osptek-display-10.1inch/versions/YDP1010BT006-V1/adapter/PCB-10.1-P4-adapter-V1.1.pdf`
 (schematic) and `adapter-board-schematic.jpg` in the display submodule.
 Panel part number on the actual unit (B005 vs BT003/BT006/BT008)
-should be confirmed from the panel label — touch behaviour is
-identical across all four; only the outline differs.*
+should be confirmed from the panel label — touch behaviour is identical
+across all four, while cover glass/outline and luminance differ.*
 
 Panel: 10.1" TFT, IPS **in-cell** (touch sensor inside the display
 cell), 800×1280, 16.7M colours, normally black, NTSC 60%, contrast
 1500. Driver / touch IC: **JD9366TC** (Jadard TDDI — display driver +
 capacitive touch in one chip; up to 10 fingers). Backlight: 32 LEDs,
 80 mA, Vf 21.6 / 24 / 25.6 V. Power: VDD1.8 (1.65/1.8/1.95 V), AVDD
-+5.0/5.5/6.0 V, AVEE −6.0/−5.5/−5.0 V. Luminance is quoted
-inconsistently in the panel datasheet (§1: 500 cd/m² typ; §4.1: 350 typ
-/ 300 min) — do not quote a single number. Display driver: OSPTEK's
-`esp_lcd_jd9366` (DSI 2 lanes @ 1500 Mbps, DPI clock 76 MHz,
-800×1280); touch driver: OSPTEK's custom `esp_lcd_touch_jd9366`
++5.0/5.5/6.0 V, AVEE −6.0/−5.5/−5.0 V. Luminance varies by panel
+variant: `YDP1010B005-V1` (bare LCM, 140.36 × 226.96 × 2.37 mm) is
+350 typ / 300 min cd/m²; `YDP1010BT003-V1` (160.00 × 250.00 × 3.64 mm)
+is 350 typ / 300 min cd/m² in §§1, 4.1 (300/250 in §5);
+`YDP1010BT008-V1` (same 160.00 × 250.00 × 3.64 mm outline) is 500 typ /
+450 min cd/m²; and `YDP101BT006-V1` (148.00 × 235.00 × 3.64 mm) quotes
+luminance inconsistently (§1: 500 cd/m² typ; §4.1: 350 typ / 300 min)
+— confirm the panel label before quoting a single number. Display
+driver: OSPTEK's `esp_lcd_jd9366` (DSI 2 lanes @ 1500 Mbps, DPI clock
+76 MHz, 800×1280); touch driver: OSPTEK's custom `esp_lcd_touch_jd9366`
 (I2C 0x68, polled, chip-ID 0x9032).
 
 ### 3.1 The single-connection links (no pin-by-pin wiring)
@@ -385,7 +409,7 @@ inconsistently in the panel datasheet (§1: 500 cd/m² typ; §4.1: 350 typ
     8–9 GND; 31–32 VDD1.8; 33 GND.
   - DSI video (4 lanes + clock, differential): 10–11 D3, 13–14 D0,
     16–17 CLK, 19–20 D1, 22–23 D2 (pins 12/15/18/21/24–25 GND). **Only
-    D0/D1 + CLK reach the host** via adapter J2 (§3.2); D2/D3
+    D0/D1 + CLK reach the host** via adapter J2 (§1.6); D2/D3
     terminate at the adapter.
   - Control: 26–27 ID0/ID1 (NC); **28 LEDPWM — panel output
     (JD9366TC `CABC_PWM_OUT`), unconnected on the adapter, no
@@ -422,10 +446,10 @@ the rest are optional.
 | Pin | Signal | Direction / function | Voltage | Notes |
 |---|---|---|---|---|
 | 1 | LCD_BL | P4 out — backlight enable (SY7200 U1 EN) | 3.3 V (P4 GPIO) | **REQUIRED — the main one.** → P4C5 **J4-31, GPIO20 (designated pin)**. Backlight is ON by default (10 kΩ pull-up R1 to VCC3V3), so with this wire left off the backlight stays on; drive GPIO20 low to turn it off. **Dimming is available through this pin:** the SY7200 EN pin is an EN/PWM dimming input (20 kHz–1 MHz per the SY7200A datasheet), so 25 kHz LEDC PWM on GPIO20 dims (0% = off, 100% = full 80 mA). There is no separate PWM pin — panel LEDPWM (FPC pin 28) is a panel *output*, unconnected. Fitted-part suffix (SY7200 vs SY7200A) and dimming linearity at 25 kHz are UNVERIFIED — bench-check linearity. |
-| 2 | TP_INTo (touch INT out; silkscreen "TP_NT", same net as TP_INT / TSIX) | P4 in — touch interrupt output from panel | 1.8 V | **OPTIONAL — poll only, never use as an interrupt.** → P4C5 **J4-32, GPIO21** if wired at all. Expect **~1.6–1.8 V idle, ~0 V asserted** at J3-2 (panel drives the R9/R10 midpoint directly; ~0.9 V idle would indicate a fault/load, not an expected value). 1.8 V is below the P4's 3.3 V-domain VIH (2.475 V, ESP32-P4 datasheet Table 5-4), so a GPIO interrupt here is unreliable by specification. Poll touch over I2C instead (OSPTEK examples poll; the JD9366 touch driver never reads an interrupt GPIO, so enabling one in code would be silently ignored). Level-shift 1.8 V → 3.3 V if an interrupt/wake is ever wanted. May be left unconnected. |
-| 3 | LCD_RST | P4 out — panel reset | 1.8 V net (pulled up by R5 10 kΩ to 1V8) | **OPTIONAL — pull-low-only (open-drain).** → P4C5 **J4-22, GPIO5**. Diode-coupled (D2, 1N4148): drive open-drain — pull low to reset, high-Z otherwise; never drive high. Low level is marginal by design (~0.4–0.5 V vs panel VIL max 0.54 V); K1 is the reliable reset path. May be left unconnected — OSPTEK's example uses reset GPIO −1 and relies on power-on reset. |
-| 4 | TE (tearing effect) | P4 in — tearing-effect output from panel | 1.8 V | **OPTIONAL.** → P4C5 **J4-21, GPIO4**. May be left unconnected. |
-| 5 | TP_RSTin (touch reset in) | P4 out — touch reset | 1.8 V net (pulled up by R6 10 kΩ to 1V8) | **OPTIONAL — pull-low-only (open-drain).** → P4C5 **J4-23, GPIO6**. Diode-coupled (D3, 1N4148): same drive rules as LCD_RST. **This is the only warm-reboot touch recovery:** DSI software reset (0x01, SWRESET) is display-only — it does not reset touch (separate TP_RESX), the init table contains no standalone 0x01, and the vendored driver's SWRESET call is commented out (`esp_lcd_jd9366.c:346`). If touch ever needs resetting without a power cycle, it needs TP_RST (GPIO6) or a power cycle. May be left unconnected for initial bring-up (both resets are pulled up on the adapter; cold boot is covered by power-on reset). |
+| 2 | `TP_INTo` (touch INT out; silkscreen `"TP_NT"`, series 10 kΩ via `R9` to `TP_INT`) | P4 in — touch interrupt output from panel | 1.8 V | **OPTIONAL — poll only, never use as an interrupt.** → P4C5 **J4-32, GPIO21** if wired at all. On the adapter schematic, `TP_INT` (panel pin 36) has `R10` (10 kΩ) to GND, and `R9` (10 kΩ) sits **in series** between `TP_INT` and `TP_INTo` (`J3-2`) — it is not a voltage divider. Expect **~1.6–1.8 V idle, ~0 V asserted** at J3-2 (~0.9 V idle would indicate an unexpected load/fault; **do not** enable ESP32-P4's ~45 kΩ internal pull-down on `GPIO21`, which forms a divider with `R9` and drops 1.8 V to ~1.47 V). 1.8 V is below the P4's 3.3 V-domain VIH (2.475 V, ESP32-P4 datasheet Table 5-4), so a GPIO interrupt here is unreliable by specification. Poll touch over I2C instead (OSPTEK examples poll; the JD9366 touch driver never reads an interrupt GPIO, so enabling one in code would be silently ignored). Level-shift 1.8 V → 3.3 V if an interrupt/wake is ever wanted. May be left unconnected. |
+| 3 | `LCD_RST` | P4 out — panel reset | 1.8 V net (pulled up by R5 10 kΩ to 1V8) | **OPTIONAL — pull-low-only (open-drain).** → P4C5 **J4-22, GPIO5**. Diode-coupled (D2, 1N4148): drive open-drain — pull low to reset, high-Z otherwise; never drive high. Low level is marginal by design (~0.4–0.5 V vs panel VIL max 0.54 V); K1 is the reliable reset path. May be left unconnected — OSPTEK's example uses reset GPIO −1 and relies on power-on reset. |
+| 4 | `TE` (tearing effect; silkscreen `"LCD_TE"`) | P4 in — tearing-effect output from panel | 1.8 V | **OPTIONAL — 1.8 V into 2.475 V VIH out-of-spec warning.** → P4C5 **J4-21, GPIO4**. Driven directly by JD9366TC `TE` (`VOH = 1.6–1.8 V`, no level shifter on the adapter) into P4 3.3 V-domain `VIH` (2.475 V, Table 5-4) — same logic-level margin issue as `TP_INT` (`GPIO21`). Unused in OSPTEK's examples (`avoid_tearing = false`). May be left unconnected. |
+| 5 | `TP_RSTin` (touch reset in; silkscreen `"TP_RST"`) | P4 out — touch reset | 1.8 V net (pulled up by R6 10 kΩ to 1V8) | **OPTIONAL — pull-low-only (open-drain); CAUTION on P4 `GPIO6`.** → P4C5 **J4-23, GPIO6**. On the P4C5 Core Board, `P4 GPIO6` is **internally wired to ESP32-C5 `GPIO2`** (`MTMS`, C5 JTAG/strapping pin with no boot-mode effect; see §1.3) — whether OSPTEK's C5 firmware drives `GPIO2` is an open bench check (Appendix #10). On the adapter, diode-coupled (`D3`, 1N4148): same drive rules as `LCD_RST`. **This is the only warm-reboot touch recovery:** DSI software reset (0x01, SWRESET) is display-only — it does not reset touch (separate TP_RESX), the init table contains no standalone 0x01, and the vendored driver's SWRESET call is commented out (`esp_lcd_jd9366.c:346`). May be left unconnected for initial bring-up (both resets are pulled up on the adapter; cold boot is covered by power-on reset). |
 
 **Minimum to get display + touch working:** the 15-pin FFC cable only
 (touch I2C rides on J6 pins 11/12). All five J3 jumpers are optional
@@ -439,7 +463,7 @@ is valid there too. But the draft Xiaozhi board drives the backlight on
 GPIO20, so built as drawn with the unmodified draft, backlight control
 is silently dead — stuck ON at full brightness (the adapter pull-up
 holds EN high; the draft's PWM on GPIO20 reaches only the P4C5's
-on-board U2 boost, which is unpopulated at J3). Keeping GPIO23 needs
+on-board U2 boost, which is unconnected at J3). Keeping GPIO23 needs
 two code changes: `config.h` `DISPLAY_BACKLIGHT_PIN` 20 → 23, plus new
 code driving GPIO20 LOW (otherwise U2 runs open-circuit). That split
 buys almost nothing: U2's open-circuit run costs ~2 mW in its specified
@@ -480,11 +504,12 @@ orientation on the physical board before connecting.*
 
 *Figure 5 — Flex 20-pin header schematic snippet (Seeed Flex wiki).
 Source: `docs/images/pinheader_1.png`. U1 is the 20-pin header: pins
-1/2/3 MCLK/LRCK/DATA0, pins 5/6 I2C SDA/SCL with 4.7 kΩ pull-ups
-(R72/R73) to VDDIO, pin 7 X1D13, pins 9/10 5 V in, pin 11 VDDIO,
-pins 13–16 SPI, pin 18 I2S_DATA2, pin 19 DATA1, pin 20 BCLK. Note
-the snippet labels pin 18 I2S_DATA2 while the Flex header table
-calls X1D34 GPI2 — see the pin 18 note in §4.1.*
+1/2/3 MCLK/LRCK/DATA0, pins 5/6 I2C SDA/SCL (labelled `I2S_SDA`/
+`I2S_SCL` by typo in the diagram) with 4.7 kΩ pull-ups to VDDIO, pin 7
+`X1D13`, pins 9/10 5 V in, pin 11 VDDIO, pins 13–16 SPI, pin 18
+`I2S_DATA2`, pin 19 DATA1, pin 20 BCLK. Note the snippet labels pin 18
+`I2S_DATA2` while Seeed's `respeaker_flex_xiao_gpio_control` wiki calls
+`X1D34` `GPI2` — see the pin 18 note in §4.1.*
 
 ![Flex core board overview](docs/images/pinheader_2.jpg)
 
@@ -515,38 +540,41 @@ firmware supports only I2C DFU, so reflashing later requires Safe Mode
 (hold the **Boot** button while powering on — there is no Mute button
 on the Flex).
 
-**Clock direction — read this before wiring I2S.** The Flex firmware
-repo labels its `i2s/` images "I2S slave images", and Seeed's own Flex
-I2S test sketch sets the host to master (`cfg.is_master = true`). The
-MakerGuides Flex tutorial reports the opposite from bench testing:
-the XVF3800 drives BCLK/LRCK at a fixed **48 kHz, 2 channels, 32-bit**
-bus, and the official sketch's master setting "is wrong for real
-audio" (a 16 kHz stream would play three times too fast). Its working
-sketches use `is_master = false` and the driver reports 48 kHz with
-the host as slave. **This document follows the bench evidence: the
-XVF3800 is the I2S master, the P4 is the slave, bus 48 kHz** — but the
-sources conflict, so the bench check in the appendix (P4 slave first,
-then look for BCLK/LRCK on the bus) is mandatory, not optional. The
-"16k" in the firmware filename is the **pipeline** rate, not the bus
-rate; the P4 must resample 48 kHz ↔ 16 kHz for Xiaozhi.
+**Clock direction & bus rate — read this before wiring I2S.**
+`respeaker/reSpeaker_Flex` Issues #1 and #2 confirm that **the XVF3800 is
+the I2S master across all Flex I2S firmwares** (so the ESP32-P4 is the
+I2S **slave**), even though the Flex firmware repo labels its `i2s/`
+images "I2S slave images" and Seeed's own Flex I2S test sketch sets
+`cfg.is_master = true`. In Issue #2, `@linkedupbits` measured `X1D11`
+(pin 1 MCLK) as an active **24.576 MHz output** (`24,576,020 Hz`), and
+measured `l48k2ch_v1.0.4` clocking the bus at **16 kHz** (`1.024 MHz`
+BCLK, 32-bit stereo — matching `Wkstr/Respeaker-Flex-ESPHome-integration`
+and Seeed's `udp_streaming`/`record_playback` sketches). Conversely,
+MakerGuides and `xiaozhi-esp32` observed **48 kHz** (`3.072 MHz` BCLK)
+on factory-flashed Circular units. **Always configure the P4 as I2S
+slave first** and scope BCLK/LRCK (Appendix #2) to confirm whether
+`respeaker_flex_i2s_l16k2ch_v1.0.4.bin` clocks at **16 kHz** (no
+resampling needed for Xiaozhi) or **48 kHz** (requires 3:1 / 1:3
+resampling for Xiaozhi).
 
 ### 4.1 20-pin host header (2×10P, 2.54 mm) — FULL 20-pin table
 
 Pin 1 is marked with a dot on the PCB — verify orientation on the
 physical board before connecting. The XVF3800 is the I2S **master**
-(see the clock-direction note above), bus **48 kHz, 32-bit stereo
-slots**; the P4 is the slave. (I2S0 is hard-wired to the on-board
-ES8311 on GPIO9–13, so I2S1 is used here.)
+(Issues #1 & #2), **32-bit stereo slots** (`16 kHz` / `1.024 MHz` BCLK
+vs `48 kHz` / `3.072 MHz` BCLK depending on firmware — see §4.5); the P4
+is the slave. (I2S0 is hard-wired to the on-board ES8311 on GPIO9–13, so
+I2S1 is used here.)
 
 | Pin | Signal | Direction / function | Voltage | Notes |
 |---|---|---|---|---|
-| 1 | MCLK | **Out — from the XVF3800. Do not drive from the P4.** | 3.3 V | **Leave unconnected — see §4.5.** XMOS GPIO X1D11. Frequency UNVERIFIED (12.288 MHz inferred from 48 kHz × 256). |
+| 1 | MCLK | **Out — from the XVF3800. Do not drive from the P4.** | 3.3 V | **Leave unconnected — see §4.5.** XMOS GPIO X1D11. Measured **24.576 MHz** output in `reSpeaker_Flex` Issue #2 (`24,576,020 Hz`). |
 | 2 | I2S_LRCK | **Out — word select from the XVF3800** | 3.3 V | → P4 **GPIO28** (J2-29). XMOS GPIO X1D01. Shared with MAX98357 LRC. |
 | 3 | I2S_DATA0 | In — playback from P4 (AEC far-end reference) | 3.3 V | ← P4 **GPIO30** (J2-27). XMOS GPIO X1D00. Same net also feeds MAX98357 DIN — the TX fan-out is what makes AEC/barge-in work. |
 | 4 | GND | Ground | 0 V | Common ground (use a short, solid wire; pick the nearest GND pin). |
-| 5 | I2C_SDA | In/out — I2C data | 3.3 V | ↔ P4 **GPIO7** (J4-24), shared bus, XVF3800 addr **0x2C**, 100 kHz. 4.7 kΩ pull-up R72 to VDDIO on board. XMOS GPIO X0D38. |
-| 6 | I2C_SCL | In/out — I2C clock | 3.3 V | ↔ P4 **GPIO8** (J4-25), shared bus. 4.7 kΩ pull-up R73 to VDDIO on board. XMOS GPIO X0D37. |
-| 7 | X1D13 | General-purpose input (GPI1) | 3.3 V | Unused. Leave unconnected (floats unless firmware enables a pull). |
+| 5 | I2C_SDA | In/out — I2C data | 3.3 V | ↔ P4 **GPIO7** (J4-24), shared bus, XVF3800 addr **0x2C**, 100 kHz. 4.7 kΩ pull-up to VDDIO on board (labelled `I2S_SDA` by typo in Figure 5). XMOS GPIO X0D38. |
+| 6 | I2C_SCL | In/out — I2C clock | 3.3 V | ↔ P4 **GPIO8** (J4-25), shared bus. 4.7 kΩ pull-up to VDDIO on board (labelled `I2S_SCL` by typo in Figure 5). XMOS GPIO X0D37. |
+| 7 | X1D13 | General-purpose input (GPI1) | 3.3 V | Unused. Leave unconnected (floats unless firmware enables a pull). Note: Figures 4 & 6 misprint `X0D13`; Figure 5 and `respeaker_flex_xiao_gpio_control` confirm `X1D13`. |
 | 8 | GND | Ground | 0 V | — |
 | 9 | +5V | Power in | 5 V | Power input. Use the board's own USB-C **or** the PH2.0 host port **or** pins 9/10 from the shared rail — **one 5 V input at a time**, not two (never feed 5 V on pins 9/10 while USB/PH2.0 already powers the board). USB-C is still needed for DFU flashing. A separate 12 V terminal also exists — see §4.3. |
 | 10 | +5V | Power in | 5 V | As pin 9 (same rail). |
@@ -557,9 +585,9 @@ ES8311 on GPIO9–13, so I2S1 is used here.)
 | 15 | SPI_CLK | Unused | 3.3 V | Leave unconnected. XMOS GPIO X0D10. |
 | 16 | SPI_CS_N | Unused | 3.3 V | Leave unconnected. XMOS GPIO X0D00. |
 | 17 | GND | Ground | 0 V | — |
-| 18 | I2S_DATA2 / GPI2 | **Disputed — UNVERIFIED.** XMOS GPIO X1D34. | 3.3 V | **Leave unconnected.** The Flex header table calls X1D34 GPI2, an input, but the Flex wiki's own header schematic snippet (Figure 5) labels pin 18 I2S_DATA2, an output feeding the internal DAC. The two Flex sources disagree; no Flex schematic is published to settle it. Either way it is not a host connection. |
-| 19 | I2S_DATA1 | Out — processed mic stream to P4 | 3.3 V | → P4 **GPIO29** (J2-30). Left slot = mono mic. XMOS GPIO X1D22. |
-| 20 | I2S_BCLK | **Out — bit clock from the XVF3800** | 3.3 V | → P4 **GPIO27** (J2-32). 3.072 MHz @ 48 kHz, 32-bit stereo. XMOS GPIO X1D10. Shared with MAX98357 BCLK. |
+| 18 | I2S_DATA2 / GPI2 | **Disputed — UNVERIFIED.** XMOS GPIO X1D34. | 3.3 V | **Leave unconnected.** Seeed's `respeaker_flex_xiao_gpio_control` wiki calls `X1D34` `Input (RO) \| Floating / GPI2`, whereas the Flex schematic snippet (Figure 5) labels the net `I2S_DATA2` (with no Flex evidence it feeds the internal DAC). No full Flex schematic is published; not a host connection either way. |
+| 19 | I2S_DATA1 | Out — processed mic stream to P4 | 3.3 V | → P4 **GPIO29** (J2-30). Stereo processed out: ch0 (left) = comms (AEC), ch1 (right) = ASR (MakerGuides uses slot 1). XMOS GPIO X1D22. |
+| 20 | I2S_BCLK | **Out — bit clock from the XVF3800** | 3.3 V | → P4 **GPIO27** (J2-32). 32-bit stereo slots (`1.024 MHz @ 16 kHz` per Flex Issue #2 vs `3.072 MHz @ 48 kHz` on factory Circular units — see §4.5). XMOS GPIO X1D10. Shared with MAX98357 BCLK. |
 
 Wiring summary (P4C5 → Flex 20-pin header): GPIO27 (J2-32) ← pin 20 BCLK;
 GPIO28 (J2-29) ← pin 2 LRCK; GPIO30 (J2-27) → pin 3 DATA0; GPIO29
@@ -590,7 +618,7 @@ XIAO-side GPIO numbers below are the standard XIAO ESP32-S3 numbers.
 | Pad | Signal | Header-equivalent net | Direction / function | Voltage | Notes |
 |---|---|---|---|---|---|
 | XIAO_D0 (D0) | Spare XIAO GPIO | None (spare) | XIAO GPIO1 | 3.3 V | Plain spare XIAO GPIO (ADC1; usable for a push-button to GND with internal pull-up). |
-| XIAO_D1 (D1) | Spare XIAO GPIO | None (spare) | XIAO GPIO2 | 3.3 V | Presumably spare — **no source mentions D1 on the Flex at all; UNVERIFIED.** Do not rely on it until checked on the board. |
+| XIAO_D1 (D1) | Spare XIAO GPIO | None (spare) | XIAO GPIO2 | 3.3 V | Labelled `XIAO_D1` in Figure 4, omitted from the 4-pin header, no documented on-board connection — do not rely on it until checked on the board. |
 | XIAO_D2 (D2) | **XVF3800 hardware reset** | None (reset line) | XIAO GPIO3, **active low** | 3.3 V | **D2 IS RST on the Flex.** Drive low to reset the XVF3800 (a clear-configuration sketch pulses it low). **Never hold it low at boot** — GPIO3 is an ESP32-S3 strapping pin (JTAG source select). Which XVF3800 pin the reset line lands on is not stated in any source (presumably RST_N — UNVERIFIED). An earlier note said D2 was a spare GPIO with no reset — that was wrong for the Flex. |
 | XIAO_D3 (D3) | Spare XIAO GPIO | None (spare) | XIAO GPIO4 | 3.3 V | Plain spare XIAO GPIO (ADC1; free for a sensor or relay). |
 | I2C_SDA (D4) | I2C data | **Pin 5** | In/out — I2C, addr 0x2C | 3.3 V | Same net as pin 5. XIAO GPIO5. |
@@ -604,13 +632,18 @@ XIAO-side GPIO numbers below are the standard XIAO ESP32-S3 numbers.
 | GND | Ground | **Pins 4/8/12/17** | Ground | 0 V | Same ground. |
 | 3.3V | VDDIO out | **Pin 11** | **3.3 V OUT — never an input** | 3.3 V out | Same net as pin 11 VDDIO. Do not feed 3.3 V in here. |
 
-Note: in Figure 4, the left inset labels the header with XMOS
-GPIO names (X1D11 = MCLK, X1D01 = LRCK, X1D00 = DATA0, X0D38 = SDA,
-X0D37 = SCL, X1D34 = DATA2, X1D22 = DATA1, X1D10 = BCLK, X0D39/X0D11/
-X0D10/X0D00 = SPI, X1D13 = spare) — the same header, board rotated
-180° relative to the main photo. The right inset labels the XIAO pads
-(I2S_BCLK, I2S_LRCK, I2S_DATA0, I2S_DATA1, I2C_SDA, I2C_SCL, MCLK,
-5V, GND, 3V3, XIAO_D0–D3).
+Note: in Figure 4 (`header_pinout.jpg`) and Figure 6 (`pinheader_2.jpg`),
+the left inset labels the header with XMOS GPIO names (`X1D11` = MCLK,
+`X1D01` = LRCK, `X1D00` = DATA0, `X0D38` = SDA, `X0D37` = SCL,
+`X1D34` = DATA2, `X1D22` = DATA1, `X1D10` = BCLK,
+`X0D39`/`X0D11`/`X0D10`/`X0D00` = SPI, and prints **`X0D13`** on pin 7
+— a Seeed photo-label typo for **`X1D13`**, confirmed by Figure 5
+`pinheader_1.png`, Seeed's `respeaker_flex_xiao_gpio_control` wiki,
+and the XVF3800 QF60B pinout where `X0D13` is not pinned out) — the
+same header, board rotated 180° relative to the main photo. The right
+inset labels the XIAO pads (`I2S_BCLK`, `I2S_LRCK`, `I2S_DATA0`,
+`I2S_DATA1`, `I2C_SDA`, `I2C_SCL`, `MCLK`, `5V`, `GND`, `3V3`,
+`XIAO_D0`–`D3`).
 
 ### 4.3 Other Flex connectors and controls
 
@@ -618,8 +651,8 @@ X0D10/X0D00 = SPI, X1D13 = spare) — the same header, board rotated
 |---|---|---|---|
 | 3.5 mm AUX jack | Headphone / active-speaker output from the TLV320AIC3104 codec | Line/headphone level | Not amplified. **Verified for the Flex: when both the jack and the JST speaker are connected, audio plays only through the 3.5 mm jack.** Unused in the recommended route. |
 | JST speaker connector | Amplified output from the TI TPA3139D2 Class-D amp | 5 V or 12 V supply | **One speaker only, rated 10 W at 4 Ω.** The TPA3139D2 chip is stereo-capable, but only one speaker is brought out on the Flex, so in practice it drives one speaker; whether it is wired PBTL or single-channel BTL is UNVERIFIED (no Flex schematic published). A solder pad at the back takes a hard-wired speaker. **Polarity (+/−) is UNVERIFIED in the docs — check the silkscreen (red = +).** Only for a single-speaker route; the dual MAX98357 is still needed for two-speaker stereo (§5). |
-| 12 V external power terminal | 12 V in, P1 priority | 12 V | Supplies 12 V to the whole system and supports the full 10 W speaker load. 12 V + USB-C simultaneously is supported and tested (12 V / 2 A + USB-C for data). At 5 V the TPA3139D2 delivers far less than 10 W — whether 5 V suffices for the 3 W / 8 Ω speakers through the Flex amp is UNVERIFIED (bench check). |
-| USB-C port (XMOS side, near the RST button) | Power + data, USB Audio Class 2.0; DFU (VID 2886, PID 001a) | 5 V in | **Use this port** for power and DFU flashing. |
+| 12 V external power terminal | 12 V in, P1 priority | 12 V | Supplies 12 V to the whole system and supports the full 10 W speaker load. 12 V + USB-C simultaneously is supported and tested (12 V / 2 A + USB-C for data). At 5 V the TPA3139D2 delivers far less than 10 W (TI SLOS810A Figs. 6-18/6-28 show ~1.5–1.8 W max into 8 Ω at 5 V). |
+| USB-C port (XMOS side, near the RST button) | Power + data, USB Audio Class 2.0; DFU (VID `2886`, PID **`801c`**) | 5 V in | **Use this port** for power and DFU flashing. (MakerGuides `dfu-util -l` verified `2886:801c` on a physical Flex; Seeed's wiki screenshot showing `001a` comes from the sibling USB 4-Mic Array.) |
 | PH2.0 locking port | Second host port: same UAC 2.0 audio + DFU as USB-C | 5 V in | A locking-latch host connection for internal routing / motherboard integration — not power-only. |
 | USB-C port (XIAO side, if a XIAO is fitted) | XIAO ESP32-S3 USB | 5 V | Do NOT use for XVF3800 DFU. (No XIAO is fitted in the recommended build.) |
 | RST button | Hardware reset for the XVF3800 | — | Restarts the chip, like a full power cycle. |
@@ -662,32 +695,45 @@ removing, and disconnect power first. Only MIC_D1–D4 are used by the
 | 23 | GPIO_2 | I/O | Expansion line |
 | 24 | GND | Ground | GPIO shielding ground |
 
-### 4.5 MCLK (header pin 1) and the clock-direction question (UNVERIFIED in one respect)
+### 4.5 MCLK (header pin 1), clock direction, and bus sample rate
 
-MCLK on the Flex is an **output from the XVF3800** (header pin 1,
-XMOS X1D11), per the MakerGuides header table. **Do not drive a host
-MCLK onto pin 1** — that would be output-vs-output contention with
-the chip's own master clock. Its frequency is **not stated in any
-source**: 12.288 MHz (256 × 48 kHz) is the standard inference, and
-the XMOS datasheet's 12.288 MHz (§5.1.1) vs 24.576 MHz (§7.2)
-disagreement is a firmware-multiplier question, not a pin question.
+MCLK on the Flex is an **active output from the XVF3800** (header pin
+1, XMOS `X1D11`) — **do not drive a host MCLK onto pin 1** (that would
+cause output-vs-output contention with the chip's own master clock).
+`reSpeaker_Flex` Issue #2 (`@linkedupbits`, confirmed by `@Wkstr`)
+measured `X1D11` at **24.576 MHz** (`24,576,020 Hz`). (The XMOS
+datasheet's 12.288 MHz in §5.1.1 vs 24.576 MHz in §7.2 reflects chip-level
+clock/multiplier configurations; on the Flex I2S firmwares, `X1D11`
+outputs 24.576 MHz.)
 
-What is still genuinely open is the **clock direction itself**: the
-Flex firmware repo labels its `i2s/` images "I2S slave images" and
-Seeed's official Flex I2S test sketch sets the host to master, while
-the MakerGuides tutorial's bench work says the XVF3800 is the master
-at 48 kHz and the official sketch setting is wrong for real audio.
+**Clock direction is settled (`XVF3800` = I2S master):** `reSpeaker_Flex`
+Issues #1 and #2 establish that all available Flex I2S firmwares run
+with the **XVF3800 as I2S master** (`@Wkstr`: *"all the available
+firmwares are already set to I2S Master mode by default"*), even though
+the firmware repo labels its `i2s/` folder "I2S slave images" and
+Seeed's `respeaker_flex_xiao_i2s` test sketch sets `cfg.is_master =
+true`.
+
+**What remains to confirm on the bench for `respeaker_flex_i2s_l16k2ch_v1.0.4.bin`
+is the bus sample rate (`16 kHz` vs `48 kHz`):** Issue #2 measured
+**16 kHz LRCK / 1.024 MHz BCLK** (32-bit stereo) on `l48k2ch_v1.0.4`, and
+`Wkstr/Respeaker-Flex-ESPHome-integration` (`packages/hardware.yaml`)
+reports both 16k and 48k images clock I2S at `16 kHz` (matching Seeed's
+`respeaker_flex_xiao_udp_streaming` and `record_playback` sketches at
+`16000 Hz, 2 ch, 32-bit, is_master = false`). Conversely, MakerGuides
+and `xiaozhi-esp32` observed **48 kHz LRCK / 3.072 MHz BCLK** on
+preinstalled Circular units.
 **Bench-test ladder, in order:** (1) configure the P4 as I2S **slave**
-and scope BCLK (pin 20) and LRCK (pin 2) — if the XVF3800 drives
-them, the master direction is confirmed and the wiring in §4.1
-stands; (2) if the bus is silent (no clocks with the P4 in slave
-mode), the XVF3800 is in fact the slave — reconfigure the P4 as
-master at 48 kHz and re-check; (3) probe MCLK (pin 1) with the P4
-GPIO Hi-Z before ever driving anything onto it. A multimeter is safe
-but inconclusive for clocks (a clock reads ~1.65 V DC average) — use
-the scope. Note: `mclk_multiple = 768` alone puts no clock on a wire
-— a real MCLK also needs `.mclk = <GPIO>` in the I2S config, and on
-the Flex that would be wrong anyway (MCLK is an output).
+and scope BCLK (pin 20) and LRCK (pin 2) to record whether LRCK is
+`16 kHz` (`1.024 MHz` BCLK) or `48 kHz` (`3.072 MHz` BCLK); (2) probe
+MCLK (pin 1) with the P4 GPIO Hi-Z (expect `24.576 MHz`) before ever
+connecting anything to it; (3) only if the bus were completely silent
+with P4 in slave mode would the flashed image be an unexpected slave
+build. A multimeter is safe but inconclusive for clocks (a clock reads
+~1.65 V DC average) — use the scope. Note: `mclk_multiple = 768` alone
+puts no clock on a wire — a real MCLK also needs `.mclk = <GPIO>` in
+the I2S config, and on the Flex that would be wrong anyway (MCLK is an
+output).
 
 ### 4.6 What does NOT exist on this board
 
@@ -706,7 +752,7 @@ the Flex that would be wrong anyway (MCLK is an output).
 
 ![Adafruit MAX98357 stereo amp](docs/images/max98357-stereo-pinout.jpg)
 
-*Figure 6 — Adafruit MAX98357 I2S Class-D stereo amplifier board (two
+*Figure 7 — Adafruit MAX98357 I2S Class-D stereo amplifier board (two
 MAX98357A chips, one per channel, shared BCLK/LRC/DIN). Source:
 [Adafruit MAX98357 learn guide, Pinouts – Stereo](https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp/pinouts-stereo).
 No ESP32 wiring page exists in the Adafruit guide; the GPIO numbers
@@ -720,10 +766,10 @@ is a simple board.
 |---|---|---|---|---|
 | VIN | Power in | Power in | 5 V (2.5–5.5 V) | **Dedicated 5 V feed from the supply (§6)** — do NOT power from the P4C5 header 5 V pins (current rating UNVERIFIED). 5 V recommended for max power. |
 | GND | Ground | Ground | 0 V | Common ground (P4C5 GND + XVF3800 GND). Must be solid — Adafruit warns a weak ground causes "raspy-sounding tones with intermittent volume increases". |
-| BCLK | Bit clock in | In — from the shared bus (XVF3800 master) | 3.3 V logic | ← P4 **GPIO27** (J2-32), same net as Flex header pin 20. 3.072 MHz @ 48 kHz. |
+| BCLK | Bit clock in | In — from the shared bus (XVF3800 master) | 3.3 V logic | ← P4 **GPIO27** (J2-32), same net as Flex header pin 20. `1.024 MHz @ 16 kHz` or `3.072 MHz @ 48 kHz` (§4.5). |
 | LRC | Word select in (Adafruit "LRC" = ESP-IDF "WS") | In — from the shared bus (XVF3800 master) | 3.3 V logic | ← P4 **GPIO28** (J2-29), same net as Flex header pin 2. |
 | DIN | Data in | In — from P4 | 3.3 V logic | ← P4 **GPIO30** (J2-27), same net as Flex header pin 3 (same TX stream as the XVF3800 AEC reference). |
-| GAIN | Gain select | — | — | **Leave unconnected = 9 dB default.** Solder jumpers 3/9/15 select 3 dB / 15 dB (3+9 for 3 dB, 15+9 for 15 dB); 6 dB / 12 dB need a wire to VIN/GND. Gain is latched at power-up — cycle power after changing it. Start at 9 dB. |
+| GAIN | Gain select | — | — | **Leave unconnected = 9 dB default.** Solder jumpers 3/9/15 select 3 dB / 15 dB (`3+9` for 3 dB, `15+9` for 15 dB; Adafruit's stereo PCB uses `49.9 kΩ` resistors on `R1`/`R3` because two chips share `GAIN`, whereas `pinouts-stereo.md` text erroneously copy-pastes 100 kΩ from the mono guide); 6 dB / 12 dB need a wire to VIN/GND. Gain is latched at power-up — cycle power after changing it. Start at 9 dB. |
 | Close for 3V jumper (back of board) | Right-chip SD_MODE strap | — | — | **Leave open at 5 V.** Solder closed only when powering from 3/3.3 V, or the right chip drops out of the "Right only" band. |
 | LEFT + / − | Speaker 1 output | Out — BTL audio | — | One 3 W / 8 Ω speaker per terminal block. |
 | RIGHT + / − | Speaker 2 output | Out — BTL audio | — | As LEFT. |
@@ -745,10 +791,12 @@ playback; keeping the I2S stream running (outputting silence) rather
 than starting/stopping it mitigates this.
 
 **Fallback if the speakers stay silent while the mic path works:**
-the shared bus runs 32-bit slots at 48 kHz because the XVF3800
-requires them; the MAX98357 is a standard I2S DAC (8–96 kHz) and
-32-bit slots are expected to work, but this exact combination is
-UNVERIFIED. The fallback is a second I2S port (I2S2) dedicated to the
+the shared bus runs 32-bit slots (at 16 kHz or 48 kHz) because the
+XVF3800 requires them; the MAX98357A datasheet (p. 6, Fig. 7 p. 23)
+explicitly specifies 16/24/32-bit I2S slots (`64× LRCLK` BCLK), and
+ESPHome Flex integrations run 32-bit slots with it (only the combined
+P4+Flex+amp bench test remains pending). If a separate audio stream is
+ever needed, the fallback is a second I2S port (`I2S2`) dedicated to the
 MAX98357 at 16 kHz / 16-bit stereo with its own BCLK/WS/DIN on other
 free GPIOs (e.g. GPIO31/32/33 — none are strapping pins), driven by
 the P4 as master. That costs 3 more GPIOs and a small amount of code;
@@ -763,7 +811,7 @@ it does not affect the XVF3800 path.
 | Item | Value | Notes |
 |---|---|---|
 | Speaker | 3 W, 8 Ω, moving-coil | One per MAX98357 terminal block (LEFT / RIGHT). Confirm left vs right by playing a test tone; swap at the terminal blocks if reversed — do not rewire I2S. |
-| Wiring | + to +, − to −, one speaker per block | **BTL — never ground a speaker lead.** Measure each speaker: ~8 Ω across its two wires, open circuit from either wire to ground. |
+| Wiring | + to +, − to −, one speaker per block | **BTL — never ground a speaker lead.** Measure each speaker: ~6.0–7.5 Ω DC resistance (`Re`) across its two wires for an 8 Ω nominal coil, open circuit from either wire to ground. |
 | P4C5 bundled speaker | 2415 cavity speaker, 8 Ω / 1 W | For the on-board NS4150 mono amp via J9 only — not used in the recommended route. |
 
 ### 6.2 Power (one 5 V / 3 A supply, three separate feeds)
@@ -785,8 +833,9 @@ barrel jack and no battery input. Verify the supply's actual output
 bench-supply mis-set destroys every 5 V rail input at once (LM66200
 abs. max 6 V, MAX98357 Vin abs. max 5.5 V). There is no fuse on VIN_5V;
 the only current-limit device on the board is the MT9700 on the USB-A
-output branch (~1.3 A), and the LM66200 ideal diode is 2.5 A per
-channel (absolute maximum, not a continuous design target).
+output branch (~1.3 A), and the TI LM66200 ideal diode is rated 2.5 A
+maximum continuous switch current (`IMAX`) per channel (4 A pulsed abs.
+max).
 
 ---
 
@@ -794,12 +843,13 @@ channel (absolute maximum, not a continuous design target).
 
 1. Flex header pin-1 orientation on the physical board (dot marker /
    square pad) before connecting.
-2. I2S clock direction (§4.5): configure the P4 as I2S **slave**
-   first and scope BCLK (pin 20) and LRCK (pin 2) — clocks present
-   confirms the XVF3800 is master at 48 kHz. If the bus is silent,
-   the XVF3800 is the slave: reconfigure the P4 as master at 48 kHz.
-   Probe MCLK (pin 1) with the P4 GPIO Hi-Z before ever driving
-   anything onto it; frequency UNVERIFIED (12.288 MHz inferred).
+2. I2S bus rate & MCLK sanity check (§4.5): configure the P4 as I2S
+   **slave** and scope BCLK (pin 20) and LRCK (pin 2) on
+   `respeaker_flex_i2s_l16k2ch_v1.0.4.bin` to confirm whether LRCK is
+   `16 kHz` (`1.024 MHz` BCLK, per Issue #2 / `Wkstr`) or `48 kHz`
+   (`3.072 MHz` BCLK, per MakerGuides Circular units). Probe MCLK
+   (pin 1) with the P4 GPIO Hi-Z to confirm the `24.576 MHz` output
+   measured in Issue #2.
 3. Camera J1 pin 24 voltage (label 2.8 V vs LDO 3V0).
 4. Adapter J3-2 (TP_INTo) idle voltage: expect ~1.6–1.8 V, ~0 V asserted.
 5. I2C scan on GPIO7/8: expect 0x18 (AIC3104 and/or ES8311 — ambiguous),
@@ -811,7 +861,9 @@ channel (absolute maximum, not a continuous design target).
 7. Header pin-11 VDDIO voltage with the board powered over USB-C: expect ~3.3 V.
 8. Bench current measurement (P4C5+LCD+camera, XVF3800) to confirm the
    5 V / 3 A recommendation.
-9. MAX98357 with 32-bit I2S slots (§5 fallback) and SY7200 part suffix /
-   dimming linearity at 25 kHz (§3.3).
-10. Panel part number on the actual unit (B005 vs BT003/BT006/BT008) and
-    exact ESP32-P4 part-number suffix from the chip marking.
+9. Combined P4 + Flex + MAX98357 32-bit I2S slot bench integration (§5),
+   plus physical `SY7200` vs `SY7200A` chip marking and 25 kHz PWM
+   dimming linearity (§3.3).
+10. Panel part number on the actual unit (`B005` vs `BT003`/`BT006`/`BT008`),
+    and check whether OSPTEK's `ESP32-C5_ESP-Hosted_v2.12.9` firmware
+    drives `C5 GPIO2` (internally wired to `P4 GPIO6` / `TP_RST`).

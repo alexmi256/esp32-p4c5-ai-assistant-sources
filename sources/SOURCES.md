@@ -33,18 +33,18 @@ than full page extractions.
 
 | File | Source URL | Size | Useful for |
 | --- | --- | --- | --- |
-| `flex.md` | https://wiki.seeedstudio.com/respeaker_flex_introduction/ , https://wiki.seeedstudio.com/respeaker_flex_xiao_introduction/ , https://github.com/respeaker/reSpeaker_Flex , https://www.makerguides.com/voice-assistant-respeaker-flex-xvf3800-and-xiao-esp32s3/ | — | Split core + linear array, 20-pin header, XIAO D2 = reset, I2S firmware `respeaker_flex_i2s_l16k2ch_v1.0.4.bin`, clock-direction conflict (repo "slave" label vs bench evidence for XVF3800 master @ 16 kHz, measured — Flex issue #2), TPA3139D2 amp, 12 V terminal, Boot-button Safe Mode, no LED ring / no Mute button |
+| `flex.md` | https://wiki.seeedstudio.com/respeaker_flex_introduction/ , https://wiki.seeedstudio.com/respeaker_flex_xiao_introduction/ , https://github.com/respeaker/reSpeaker_Flex , https://www.makerguides.com/voice-assistant-respeaker-flex-xvf3800-and-xiao-esp32s3/ | 7,289 B | Split core + linear array, 20-pin header (`U1`), XIAO D2 = reset, I2S firmware `respeaker_flex_i2s_l16k2ch_v1.0.4.bin`, clock-direction & rate findings (XVF3800 master across I2S images; 24.576 MHz MCLK out; `16 kHz` / `1.024 MHz` BCLK measured on `l48k2ch` in Flex issue #2 vs `48 kHz` on factory Circular units), TPA3139D2 amp, 12 V terminal, Boot-button Safe Mode, no LED ring / no Mute button |
 
 ## Datasheets — `sources/datasheets/`
 
 | File | Source URL / origin | Size | Useful for |
 | --- | --- | --- | --- |
 | `xvf3800-datasheet-v3.2.1.md` | https://www.mouser.ca/datasheet/3/1223/1/XVF3800_Device_Datasheet_3_2_1.pdf | 39,035 B | **Text extraction, not the binary PDF** (see note below). Full v3.2.1 content: voice pipeline, 60-pin QF60B pin table, MCLK/internal vs external, I2S slave timing, I2C address 0x2C, boot modes, DFU, package |
-| `esp32-p4-series-datasheet-v0.7.pdf` | https://www.espressif.com/sites/default/files/documentation/esp32-p4_datasheet_en.pdf (same document as the Mouser link in the research repo) | 1,576,185 B, 102 pp, %PDF verified | ESP32-P4 series datasheet, pre-release v0.7: pin functions, strapping, electrical specs |
+| `esp32-p4-series-datasheet-v0.7.pdf` | https://www.espressif.com/sites/default/files/documentation/esp32-p4_datasheet_en.pdf (same document as the Mouser link in the research repo) | 1,576,185 B, 102 pp, %PDF verified | ESP32-P4 series datasheet, pre-release v0.7 (updated 2026-07-14): current v3.x series datasheet covering `ESP32-P4NRW16X` / `ESP32-P4NRW32X` (pin functions, strapping, electrical specs; distinct from Espressif's older EOL chip-revision-v1.3 datasheet line) |
 | `tlv320aic3104-datasheet.pdf` | https://www.ti.com/lit/ds/symlink/tlv320aic3104.pdf (TI) | 3,189,462 B, 103 pp, %PDF verified | TLV320AIC3104 Rev. G (SLAS510G, Feb 2021): the XVF3800 board's audio codec — the chip at I2C 0x18 behind the dormant address collision |
-| `tpa3139d2.pdf` | https://www.ti.com/lit/ds/symlink/tpa3139d2.pdf (TI, SLOS810A) | 3,189,892 B, 10 pp, %PDF verified | TPA3139D2: the Flex board's amp — 10-W stereo Class-D, 3.5–14.4 V. Only one speaker is brought out on the Flex, so it drives one speaker in practice; PBTL vs single-channel BTL is UNVERIFIED (no Flex schematic published) |
+| `tpa3139d2.pdf` | https://www.ti.com/lit/ds/symlink/tpa3139d2.pdf (TI, SLOS810A) | 3,189,892 B, 41 pp, %PDF verified | TPA3139D2: the Flex board's amp — 10-W stereo Class-D, 3.5–14.4 V. Only one speaker is brought out on the Flex, so it drives one speaker in practice; PBTL vs single-channel BTL is UNVERIFIED (no Flex schematic published) |
 | `sy7200a-datasheet.pdf` | https://assets.hkeqgoo.com/products/silergy/sy7200aabc/documents/sy7200aabc_datasheet.pdf (Silergy via distributor mirror) | 609,968 B, 10 pp, %PDF verified | SY7200A Rev. 1.0: display backlight boost LED driver — EN/PWM dimming input, 20 kHz–1 MHz dimming range (validates 25 kHz LEDC PWM on GPIO20) |
-| `IN-SUBMODULES.md` | Local pointer file | 2,755 B | Large PDFs NOT duplicated here because they ride inside the submodules: P4C5 schematic V1.5, SC2336 datasheet, JD9366TC datasheet, adapter schematics, XVF3800 firmware |
+| `IN-SUBMODULES.md` | Local pointer file | 2,687 B | Large PDFs NOT duplicated here because they ride inside the submodules: P4C5 schematic V1.5, SC2336 datasheet, JD9366TC datasheet, adapter schematics, XVF3800 firmware |
 
 ### XVF3800 datasheet — why text, not PDF
 
@@ -62,8 +62,8 @@ URL when a non-blocked network is available and replace the `.md` with it.
 
 | File | Source URL | Size | Useful for |
 | --- | --- | --- | --- |
-| `esp-idf-v6.0.2-i2s-esp32-p4.md` | https://docs.espressif.com/projects/esp-idf/en/v6.0.2/esp32p4/api-reference/peripherals/i2s.html (HTTP 200 on 2026-12-06) | 1,680 B | I2S driver API for ESP32-P4 (three I2S peripherals; I2S1 is this project's bus) |
-| `esptool-boot-mode-esp32-p4.md` | https://docs.espressif.com/projects/esptool/en/latest/esp32p4/advanced-topics/boot-mode-selection.html (HTTP 200 on 2026-12-06) | 1,461 B | Boot-mode / strapping pins GPIO34–38 (GPIO35 must stay high) and download mode |
+| `esp-idf-v6.0.2-i2s-esp32-p4.md` | https://docs.espressif.com/projects/esp-idf/en/v6.0.2/esp32p4/api-reference/peripherals/i2s.html (HTTP 200 on 2026-12-06) | 2,097 B | I2S driver API for ESP32-P4 (three I2S peripherals; I2S1 is this project's bus) |
+| `esptool-boot-mode-esp32-p4.md` | https://docs.espressif.com/projects/esptool/en/latest/esp32p4/advanced-topics/boot-mode-selection.html (HTTP 200 on 2026-12-06) | 2,062 B | Boot-mode / strapping pins GPIO34–38 (GPIO35 must stay high) and download mode |
 
 ## Reference images — `docs/images/`
 
@@ -99,15 +99,15 @@ contents plus their open/closed GitHub issues, searched 2026-12-06.
 - **osptek/devboard-esp32p4c5_module** — the carrier/dev board itself:
   schematic V1.5 (the authoritative J2/J4 pinout), user guide, C5
   firmware binary, camera spec. Proved VIN_5V = J2/J4 pins 1–2 (the
-  earlier pins 2–3 reading was a short-circuit hazard), the GPIO54 BOOT
-  tie (via 0R R28 in the download-switch mux), and the S1/J6/J9 layout.
+  earlier pins 2–3 reading was a short-circuit hazard), the `J4-6` = `+3V3` / `J4-8` = `GPIO54` assignment, the `GPIO54` RESET tie (`C5CHIP_PU` via `0R R28` to `U10` 4B1 / `ESP_RST`, plus `R54`/`R55` `0R` `C5_BOOT` links), and the S1/J6/J9 layout.
   Its issues: none exist.
 - **osptek/display-tft-10.1inch-800x1280** — JD9366TC datasheet, panel
   datasheet, adapter schematic V1.1, IDF5/IDF6 JD9366 examples (incl.
   `esp_lcd_touch_jd9366`). Proved touch is in-cell TDDI on the same
-  45-pin FPC (no separate touch chip), the TP_INT divider reads
-  ~1.6–1.8 V idle (not ~0.9 V), and backlight PWM is valid on the SY7200
-  EN input. Its issues: none exist.
+  45-pin FPC (no separate touch chip), `TP_INT` reads ~1.6–1.8 V idle
+  (`R10` 10 kΩ pull-down at `TP_INT`, with `R9` 10 kΩ in series to
+  `J3-2 TP_INTo` — not a voltage divider), and backlight PWM is valid
+  on the SY7200 EN input. Its issues: none exist.
 - **osptek/accessory-camera-mipi-sc2336** — camera module + demo, adapter
   schematic. The camera is a single-connection note in this build (24P
   FPC → P4C5 J1). Its issues: none exist.
@@ -132,17 +132,18 @@ contents plus their open/closed GitHub issues, searched 2026-12-06.
   only bites 16-bit configs — our 32-bit-slot design is the safe path.
 - **osptek/esp32-p4c5-core-board** — the 25×25 mm stamp-hole core module
   soldered onto the carrier (P4 + C5 + flash + PSRAM): pin-definition
-  page, SchLib/PcbLib, 3D STEP, `c5-p4-connection.png`. Proved the
-  module/carrier split — GPIO14–19 are *absent* from the module's edge
-  pinout (consumed inside the module, presumably P4↔C5 SDIO) and GPIO54
-  is in the table. Without it, GPIO14–19 and GPIO54 would be
-  unexplained. Its only issue (#1, OPEN, unanswered) asks whether Osptek
-  C5 units ship with firmware at all.
+  page, SchLib/PcbLib, 3D STEP, `c5-p4-connection.png`, Core User Guide
+  (p. 10). Proved the module/carrier split — `GPIO14–19` are *absent*
+  from the module's edge pinout and documented as internal P4↔C5 SDIO
+  (`D0–D3, CLK, CMD`), `P4 GPIO6` is internally wired to `C5 GPIO2`, and
+  `GPIO54` is `C5CHIP_PU` (and in the edge table). Its only issue (#1,
+  OPEN, unanswered) asks whether Osptek C5 units ship with firmware at
+  all.
 - **formatBCE/Respeaker-ESPHome-integration** (swapped in by PR #4, was
   the frozen `Respeaker-XVF3800-ESPHome-integration` @1840fd2) — the
   only independent, working host-side implementation of the XVF3800.
   Proved the 0x18 collision (`aic3104` component hardcodes I2C 0x18;
-  host I2C on XIAO GPIO5/6 = J3-5/6; XVF3800 at 0x2C), the host as I2S
+  host I2C on XIAO GPIO5/6 = 20-pin header `U1` pins 5–6; XVF3800 at 0x2C), the host as I2S
   secondary (48 kHz mic, `i2s_mode: secondary`), and no host MCLK (the
   MCLK pin is commented out). New in this repo vs the frozen one: v1.1.0
   master-48k firmware and the `decimator` component (48→16 kHz, keeps
@@ -160,13 +161,10 @@ contents plus their open/closed GitHub issues, searched 2026-12-06.
   only, same treatment as the Waveshare platform. Its README's
   Flex-vs-array differences table and the X0D30 = amp SD/FAULT warning
   ("writing it as a mute would damage the amplifier") are directly
-  relevant. Its author (Wkstr) is the source of the Flex #2 answers
-  above.
+  relevant. In `reSpeaker_Flex` Issue #2, `@linkedupbits` posted the
+  oscilloscope/logic measurements (`24,576,020 Hz` MCLK out, `1.024 MHz`
+  BCLK, `16 kHz` LRCK on `l48k2ch_v1.0.4`), and `@Wkstr` (author of
+  `Respeaker-Flex-ESPHome-integration`) posted the follow-up clock and
+  firmware breakdown.
 
-**Still unanswered after the issue search:** Flex J3 pin 18 (X1D34)
-function; TPA3139D2 PBTL vs single-channel BTL; 5 V vs 12 V for
-3 W / 8 Ω through the Flex amp; Flex XIAO D1 (GPIO2); which XVF3800
-pin the D2 reset line lands on; Flex factory firmware on no-XIAO units;
-P4 part-number suffix and header 5 V / 3.3 V max current; SY7200 vs
-SY7200A suffix, panel part number, 25 kHz PWM linearity; SC2336 DVDD
-and J1 pin 24 voltage; live C5 Wi-Fi association on our own board.
+**Still unanswered / pending bench verification:** Flex 20-pin header (`U1`) pin 18 (`X1D34`, `GPI2` vs `I2S_DATA2`) function; TPA3139D2 PBTL vs single-channel BTL; 5 V vs 12 V for 3 W / 8 Ω through the Flex amp; Flex XIAO `D1` (`GPIO2` — labelled `XIAO_D1` in `header_pinout.jpg`, omitted from 4-pin header, no documented on-board connection); which XVF3800 pin the `D2` reset line lands on; Flex factory firmware on no-XIAO units; `l16k2ch_v1.0.4` bus rate (`16 kHz` vs `48 kHz`) on physical hardware; header 5 V / 3.3 V max current; `SY7200` vs `SY7200A` physical chip marking (both share 20 kHz–1 MHz dimming spec per Silergy docs), panel part number, and 25 kHz PWM linearity; `J1` pin 24 voltage under load (`AVDD2V8` vs `3V0`); whether OSPTEK's `ESP32-C5_ESP-Hosted_v2.12.9` firmware drives `C5 GPIO2` (shared with `P4 GPIO6` / `TP_RST`); and live C5 Wi-Fi association on our own board.

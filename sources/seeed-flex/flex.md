@@ -22,19 +22,14 @@ DATA0 X1D00, SDA X0D38, SCL X0D37, SPI
 X0D39/X0D11/X0D10/X0D00, DATA1 X1D22, BCLK X1D10, 5 V, VDDIO, GNDs).
 Two things to know before wiring:
 
-- **Clock direction:** pins 1 (MCLK), 2 (LRCK) and 20 (BCLK) are
-  outputs from the XVF3800 on the Flex — the XVF3800 is the I2S
-  master, the host is the slave. See the clock-direction note in
-  PINOUTS.md §4.5.
-- **Pin 18 (X1D34) is disputed:** the Flex header table calls it GPI2
-  (input), but the Flex wiki's header schematic snippet labels it
-  I2S_DATA2 (output to the internal DAC). No Flex schematic is
-  published. Leave it unconnected either way.
+- **Clock direction:** pins 1 (`MCLK`, measured **24.576 MHz** output in `reSpeaker_Flex` Issue #2), 2 (`I2S_LRCK`) and 20 (`I2S_BCLK`) are outputs from the XVF3800 across all Flex I2S firmwares — the **XVF3800 is the I2S master** and the host is the slave (see PINOUTS.md §4.5).
+- **Pin 7 (`X1D13`):** confirmed `Floating / GPI1` in `respeaker_flex_xiao_gpio_control` and labelled `X1D13` in `pinheader_1.png` (Seeed's `header_pinout.jpg` and `pinheader_2.jpg` misprint `X0D13`).
+- **Pin 18 (`X1D34`):** Seeed's `respeaker_flex_xiao_gpio_control` wiki calls it `Input (RO) | Floating / GPI2`, while the schematic snippet (`pinheader_1.png`) labels the net `I2S_DATA2` (with no Flex evidence it feeds the internal DAC; no full Flex schematic is published). Leave it unconnected either way.
+- **Pin 19 (`I2S_DATA1`):** stereo processed output (`ch0` / left = comms AEC, `ch1` / right = ASR).
 
 ## XIAO footprint — D2 IS reset on the Flex
 
-- D0 = XIAO GPIO1 (spare), D1 = GPIO2 (spare, no source mentions it —
-  UNVERIFIED), **D2 = GPIO3 = XVF3800 hardware reset, active low**,
+- D0 = XIAO GPIO1 (spare), D1 = GPIO2 (labelled `XIAO_D1` in `header_pinout.jpg`, omitted from the 4-pin header, no documented on-board connection), **D2 = GPIO3 = XVF3800 hardware reset, active low**,
   D3 = GPIO4 (spare), D4/D5 = I2C SDA/SCL (GPIO5/6), D6 = DATA1
   (GPIO43), D7 = DATA0 (GPIO44), D8 = LRCK (GPIO7), D9 = BCLK (GPIO8),
   D10 = MCLK (GPIO9). A 4-pin header next to the footprint breaks out
@@ -57,29 +52,12 @@ Two things to know before wiring:
   ship USB firmware; XIAO SKUs ship I2S firmware — the base Linear-4
   almost certainly needs flashing to the I2S file above (confirm by USB
   enumeration on the bench).
-- Bus rate: **48 kHz, 2 channels, 32-bit, regardless of firmware**
-  (the "16k" in the filename is the pipeline rate, not the bus rate).
-  The host must resample 48 kHz ↔ 16 kHz for a 16 kHz pipeline
-  (MakerGuides: 3:1 averaging on record, 1:2 interpolation on playback).
-
-## Clock-direction conflict — the one thing not settled by the sources
-
-- The Flex firmware repo labels `xmos_firmwares/i2s/` "I2S slave
-  images", and Seeed's official Flex I2S test sketch
-  ([respeaker_flex_xiao_i2s](https://wiki.seeedstudio.com/respeaker_flex_xiao_i2s/))
-  sets `cfg.is_master = true` on the host. Both imply host-master.
-- The MakerGuides tutorial
-  ([AI Voice Assistant with reSpeaker Flex XVF3800 and XIAO ESP32S3](https://www.makerguides.com/voice-assistant-respeaker-flex-xvf3800-and-xiao-esp32s3/))
-  reports the opposite from bench testing: the XVF3800 drives the bus
-  at 48 kHz, the official sketch's master setting "is wrong for real
-  audio" (a 16 kHz stream plays three times too fast), and its working
-  sketches use `is_master = false` with the driver reporting 48 kHz,
-  2 ch, 32 bit, host as slave.
-- This repo follows the bench evidence (XVF3800 master, P4 slave) but
-  treats it as **to be confirmed on the bench**: configure the P4 as
-  slave first and look for BCLK/LRCK on the bus (see PINOUTS.md §4.5
-  and the appendix). A scope check with the host in slave mode settles
-  it definitively.
+- **Bus rate & clock direction (`reSpeaker_Flex` Issues #1 and #2):**
+  - **XVF3800 is I2S master across all Flex I2S firmwares** (`respeaker/reSpeaker_Flex` Issue #1 & #2; `@Wkstr` and `@linkedupbits`), even though the repo folder/README labels them "I2S slave images" and Seeed's official `respeaker_flex_xiao_i2s` test sketch sets `cfg.is_master = true`.
+  - **MCLK (`X1D11`, pin 1):** active **24.576 MHz output** (`24,576,020 Hz` measured in Issue #2). Leave unconnected on the host.
+  - **Sample rate / BCLK (32-bit stereo slots — confirm `l16k2ch_v1.0.4` on the bench):** Issue #2 measured **16 kHz** (`1.024 MHz` BCLK, `16 kHz` LRCK) on `l48k2ch_v1.0.4`, and `Wkstr/Respeaker-Flex-ESPHome-integration` (`packages/hardware.yaml`) notes both 16k and 48k images clock I2S at **16 kHz** (matching Seeed's `respeaker_flex_xiao_udp_streaming` and `record_playback` sketches: `16000 Hz, 2 ch, 32-bit, is_master = false`). Conversely, the MakerGuides tutorial and `xiaozhi-esp32` observed **48 kHz** (`3.072 MHz` BCLK) on preinstalled Circular units.
+  - **Resampling note:** If the bus runs at 16 kHz, Xiaozhi needs no resampling. If a firmware clocks the bus at 48 kHz, converting 16 kHz Xiaozhi audio requires **3:1 / 1:3** resampling (MakerGuides' `1:2` interpolation in `audio.cpp` / `config.h` was for **24 kHz** OpenAI audio → 48 kHz, not 16 kHz).
+  - **Bench rule:** Configure the host P4 as **I2S slave** first and probe BCLK (`pin 20`) and LRCK (`pin 2`) to confirm whether `l16k2ch_v1.0.4` clocks at `16 kHz` (`1.024 MHz` BCLK) or `48 kHz` (`3.072 MHz` BCLK) — see `PINOUTS.md` §4.5 and Appendix.
 
 ## Amp, power, buttons, LEDs
 
