@@ -63,7 +63,7 @@ URL when a non-blocked network is available and replace the `.md` with it.
 | File | Source URL | Size | Useful for |
 | --- | --- | --- | --- |
 | `esp-idf-v6.0.2-i2s-esp32-p4.md` | https://docs.espressif.com/projects/esp-idf/en/v6.0.2/esp32p4/api-reference/peripherals/i2s.html (HTTP 200 on 2026-12-06) | 2,097 B | I2S driver API for ESP32-P4 (three I2S peripherals; I2S1 is this project's bus) |
-| `esptool-boot-mode-esp32-p4.md` | https://docs.espressif.com/projects/esptool/en/latest/esp32p4/advanced-topics/boot-mode-selection.html (HTTP 200 on 2026-12-06) | 1,947 B | Boot-mode / strapping pins GPIO34–38 (GPIO35 must stay high) and download mode |
+| `esptool-boot-mode-esp32-p4.md` | https://docs.espressif.com/projects/esptool/en/latest/esp32p4/advanced-topics/boot-mode-selection.html (HTTP 200 on 2026-12-06) | 2,062 B | Boot-mode / strapping pins GPIO34–38 (GPIO35 must stay high) and download mode |
 
 ## Reference images — `docs/images/`
 

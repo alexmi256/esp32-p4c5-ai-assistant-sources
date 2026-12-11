@@ -25,7 +25,7 @@ This document summarizes the complete pin-by-pin and specification-by-specificat
 | **P4-02** | Critical | P4C5 J4 / ES8311 | `PINOUTS.md` §1.3 J4-25/26/28, §1.4 | `GPIO9` (`DSDIN`) and `GPIO11` (`ASDOUT`) I2S0 directions swapped |
 | **P4-03** | Critical | P4C5 USB OTG | `PINOUTS.md` §1.2 J2-33/34, §1.4, §1.7 | HS USB 2.0 OTG attributed to `GPIO24/25` instead of Core Board `DM/DP` (pins 48/49) |
 | **P4-04** | Critical | I2S Master / MCLK / Rate | `esp-idf-v6.0.2-i2s-esp32-p4.md`, `PINOUTS.md`, `README.md`, `flex.md`, `SOURCES.md` | Cross-file contradiction on I2S master/slave, `24.576 MHz` MCLK output, and `16 kHz` vs `48 kHz` rate |
-| **P4-05** | Major | P4↔C5 Internal IO | `PINOUTS.md` §1.3 J4-23, §1.4, §3.3 J3-5; `esptool-boot-mode-esp32-p4.md`; `SOURCES.md` | Undocumented internal `P4 GPIO6 ↔ ESP32-C5 GPIO2` (C5 strapping / ESP-Hosted IO) contention risk on `TP_RST` |
+| **P4-05** | Major | P4↔C5 Internal IO | `PINOUTS.md` §1.3 J4-23, §1.4, §3.3 J3-5; `esptool-boot-mode-esp32-p4.md`; `SOURCES.md` | Undocumented internal `P4 GPIO6 ↔ ESP32-C5 GPIO2` (`MTMS`) link on `TP_RST` (C5 firmware usage pending bench check) |
 | **P4-06** | Major | `GPIO54` / `R28` / `K1` | `PINOUTS.md` §1.3 J4-8, §1.4, §1.7; `SOURCES.md` | `GPIO54` = `C5CHIP_PU` tied via `R28` (`0R`) to `U10` `4B1` (`ESP_RST` reset mux), not `BOOT`; `K1` drives `ESP_RST` per `S1` |
 | **P4-07** | Major | P4C5 Orientation | `PINOUTS.md` Fig. 1, §1.2, §1.3 | `J4` is the LEFT header and `J2` is the RIGHT header in Figure 1 (not "upper"/"lower") |
 | **P4-08** | Major | `GPIO35` Strapping | `esptool-boot-mode-esp32-p4.md` | False claim that `GPIO35` selects flash voltage (`VDDO_FLASH` is eFuse `EFUSE_0PXA_TIEH_SEL_0`) |
@@ -36,7 +36,7 @@ This document summarizes the complete pin-by-pin and specification-by-specificat
 | **P4-13** | Minor | `GPIO0` / Free GPIOs / `LP_GPIO` | `PINOUTS.md` §1.3 J4-7, J4-18..20, §1.4 | False `GPIO0` boot-behaviour note; `34, 35` listed as free GPIOs; `GPIO1/3` omitted as `LP_GPIO`s |
 | **P4-14** | Minor | `GPIO32/33` I3C | `PINOUTS.md` §1.2 J2-25/26 | P4 I3C peripheral marked `UNVERIFIED` despite Table 2-8 (`I3C_MST_SCL_PAD`/`SDA_PAD`) |
 | **P4-15** | Minor | `GPIO5` & `J3` Ties | `PINOUTS.md` §1.3 J4-22, §1.6 `J3` | Omitted carrier `R53` (10 kΩ PU to `+3V3`), `C14` (`0.1 µF`), and `0 Ω` ties `R2/R3/R6/R7/R8/R9` |
-| **P4-16** | Minor | Datasheet Precision | `PINOUTS.md` §1.1, §1.5, §6.2; `SOURCES.md` | ES8311 I2C ACK without MCLK; `X1` active 1.8 V osc; LM66200 `2.5 A` `IMAX` (`4 A` pulsed); P4 v0.7 (v3.x) datasheet note |
+| **P4-16** | Minor | Datasheet Precision | `PINOUTS.md` §1.1, §1.5, §6.2; `SOURCES.md` | ES8311 without-MCLK status; `X1` active 1.8 V osc; LM66200 `2.5 A` `IMAX` (`4 A` pulsed); P4 v0.7 (v3.x) datasheet note |
 | **CL-01** | High | P4C5 `J6` DSI Dir | `PINOUTS.md` §1.6 J6-2,3,5,6,8,9 | DSI lanes labelled `In / From adapter` instead of `Out / To adapter` (`In/out` BTA on `DSI_D0`) |
 | **CL-02** | Medium | `SC2336 DVDD` | `PINOUTS.md` §2; `SOURCES.md` | False `SC2336 DVDD UNVERIFIED / 1.2 V` claim (`DVDD` internal LDO; FPC pins 23–24 tied to `AVDD`) |
 | **CL-03** | Medium | `VRD1830MLX` Channel | `PINOUTS.md` §2 | Typo `VOUT1 = 3V0` instead of `VOUT2 = 3V0` (`VOUT1 = 1V8`) |
@@ -89,8 +89,8 @@ This document summarizes the complete pin-by-pin and specification-by-specificat
 
 5. **`P4-05` (Major) — Undocumented Internal `P4 GPIO6 ↔ ESP32-C5 GPIO2` Connection**
    - **Original issue:** `PINOUTS.md` §1.3 (`J4-23`), §1.4, §3.3 (`J3-5`), and `esptool-boot-mode-esp32-p4.md` treated `GPIO6` as a display-only `TP_RST` pin.
-   - **Correction applied:** Documented the internal `P4 GPIO6 ↔ ESP32-C5 GPIO2` connection across `PINOUTS.md` (§1.3 `J4-23`, §1.4, §3.3 `J3-5`, Appendix #10), `esptool-boot-mode-esp32-p4.md`, `README.md`, and `sources/SOURCES.md`, warning of contention with `C5 GPIO2` (a C5 strapping pin / ESP-Hosted IO).
-   - **Citations:** `vendor/osptek-esp32p4c5-core-board/docs/ESP32-P4C5-Core_User Guide 20260521.pdf` p. 10, `vendor/osptek-esp32p4c5-core-board/images/c5-p4-connection.png`, and Espressif ESP32-C5 Series Datasheet (`ESP32-C5HF4` strapping pins).
+   - **Correction applied:** Documented the internal `P4 GPIO6 ↔ ESP32-C5 GPIO2` connection across `PINOUTS.md` (§1.3 `J4-23`, §1.4, §3.3 `J3-5`, Appendix #10), `esptool-boot-mode-esp32-p4.md`, `README.md`, and `sources/SOURCES.md`, noting that `C5 GPIO2` is `MTMS` (a C5 JTAG/strapping pin with no chip boot-mode effect — C5 boot mode uses `GPIO26–28`) and tracking whether OSPTEK's C5 firmware (`ESP-Hosted v2.12.9`) drives `C5 GPIO2` as an open bench check.
+   - **Citations:** `vendor/osptek-esp32p4c5-core-board/docs/ESP32-P4C5-Core_User Guide 20260521.pdf` p. 10, `vendor/osptek-esp32p4c5-core-board/images/c5-p4-connection.png`, and Espressif ESP32-C5 Series Datasheet (`MTMS` / `GPIO2` strapping & boot-mode tables).
 
 6. **`P4-06` (Major) — Mischaracterization of `GPIO54`, `R28`, and `K1` (`ESP_RST` vs `BOOT`)**
    - **Original issue:** `PINOUTS.md` (`J4-6`/`J4-8`, §1.4, §1.7 `RESET button`) and `sources/SOURCES.md` described `GPIO54` as tied into the `C6/C5 BOOT` selection network with function `UNVERIFIED`, and described `K1` as driving `RST_P4` only.
@@ -143,9 +143,9 @@ This document summarizes the complete pin-by-pin and specification-by-specificat
     - **Citations:** `vendor/osptek-esp32p4c5/docs/ESP32-P4C5-Module_Schematic_V1.5.pdf` (`MIPI DSI` block, `J3`).
 
 16. **`P4-16` (Minor) — Component & Datasheet Precision**
-    - **Original issue:** `PINOUTS.md` claimed ES8311 may not ACK without MCLK, called `X1` a passive crystal, called LM66200 `2.5 A` `"absolute maximum"`, and `SOURCES.md` did not clarify that `esp32-p4-series-datasheet-v0.7.pdf` is the current rev v3.x series datasheet (distinct from the older EOL chip-revision-v1.3 datasheet linked in OSPTEK's README).
-    - **Correction applied:** Clarified ES8311 I2C ACK works after POR without MCLK; `X1` is an active 1.8 V crystal oscillator; LM66200 `2.5 A` is `IMAX` max continuous switch current (`4 A` pulsed abs. max); and clarified in `SOURCES.md` that `v0.7` (2026-07-14) is the current v3.x Series datasheet covering `ESP32-P4NRW16X` / `ESP32-P4NRW32X` (not superseded by the EOL chip-revision-v1.3 datasheet line).
-    - **Citations:** Everest ES8311 Datasheet, `ESP32-P4C5-Module_Schematic_V1.5.pdf` (`X1`), TI LM66200 Datasheet, and `sources/datasheets/esp32-p4-series-datasheet-v0.7.pdf` (cover, Table 1-1 p. 11, Revision History p. 101).
+    - **Original issue:** `PINOUTS.md` called `X1` a passive crystal, called LM66200 `2.5 A` `"absolute maximum"`, stated ES8311 ACK-without-MCLK without noting it is unverified locally, and `SOURCES.md` did not clarify that `esp32-p4-series-datasheet-v0.7.pdf` is the current rev v3.x series datasheet (distinct from the older EOL chip-revision-v1.3 datasheet linked in OSPTEK's README).
+    - **Correction applied:** Marked ES8311 I2C ACK behaviour with MCLK stopped as UNVERIFIED locally (no ES8311 datasheet in repo; startup guidance and field reports disagree — verify on the bench if needed); clarified `X1` is an active 1.8 V crystal oscillator; clarified LM66200 `2.5 A` is `IMAX` max continuous switch current (`4 A` pulsed abs. max); and clarified in `SOURCES.md` that `v0.7` (2026-07-14) is the current v3.x Series datasheet covering `ESP32-P4NRW16X` / `ESP32-P4NRW32X` (not superseded by the EOL chip-revision-v1.3 datasheet line).
+    - **Citations:** `ESP32-P4C5-Module_Schematic_V1.5.pdf` (`X1`), TI LM66200 Datasheet, and `sources/datasheets/esp32-p4-series-datasheet-v0.7.pdf` (cover, Table 1-1 p. 11, Revision History p. 101).
 
 ---
 
@@ -213,12 +213,12 @@ This document summarizes the complete pin-by-pin and specification-by-specificat
 28. **`AU-04` (Medium) — Header Pin 7 `X0D13` Photo Typo vs `X1D13`**
     - **Original issue:** `PINOUTS.md` §4.2 claimed Figure 4 labels pin 7 `X1D13`.
     - **Correction applied:** Clarified Figure 4 (`header_pinout.jpg`) and Figure 6 (`pinheader_2.jpg`) print **`X0D13`** on pin 7 as a Seeed photo-label typo for **`X1D13`** (`GPI1`), confirmed by Figure 5 (`pinheader_1.png`), `respeaker_flex_xiao_gpio_control`, and the XVF3800 QF60B pinout.
-    - **Citations:** `docs/images/header_pinout.jpg`, `docs/images/pinheader_2.jpg`, `docs/images/pinheader_1.png`, `https://wiki.seeedstudio.com/respeaker_flex_xiao_gpio_control/`, and `sources/datasheets/xvf3800-datasheet-v3.2.1.md` Table 4.1 (pin 32 = `X1D13`; `X0D13` not pinned out).
+    - **Citations:** `docs/images/header_pinout.jpg`, `docs/images/pinheader_2.jpg`, `docs/images/pinheader_1.png`, `https://wiki.seeedstudio.com/respeaker_flex_xiao_gpio_control/` (upstream markdown: `Seeed-Studio/wiki-documents` `sites/en/docs/Sensor/reSpeaker_flex/reSpeaker_flex_gpio.md` lines 56–60), and `sources/datasheets/xvf3800-datasheet-v3.2.1.md` Table 4.1 (pin 32 = `X1D13`; `X0D13` not pinned out).
 
 29. **`AU-05` (Medium) — Non-Existent Flex Header Designator `J3`**
     - **Original issue:** `README.md`, `sources/SOURCES.md`, and `sources/espressif/esp-idf-v6.0.2-i2s-esp32-p4.md` referred to the Flex 20-pin header as `J3` / `J3-1` / `J3-5/6`.
     - **Correction applied:** Replaced all Flex `J3` references with `20-pin header (U1)` / `pin 1` / `pins 5–6`.
-    - **Citations:** `docs/images/pinheader_1.png` (`U1`) and Seeed Flex wiki (`"20-Pin Header"`).
+    - **Citations:** `docs/images/pinheader_1.png` (20-pin header `U1`), Seeed Flex wiki (`"Pin Header"` / `"XMOS 3800 IO Headers"` in `reSpeaker_flex_intro.md`), and MakerGuides (`"20-Pin Header"`).
 
 30. **`AU-06` (Medium) — Duplicate `Figure 6` Caption**
     - **Original issue:** `PINOUTS.md` had two `Figure 6` captions (Flex core board overview and Adafruit MAX98357 Stereo).
@@ -248,7 +248,7 @@ This document summarizes the complete pin-by-pin and specification-by-specificat
 35. **`AU-11` (Low) — Pin 18 (`X1D34`) `"feeding the internal DAC"` Claim**
     - **Original issue:** `PINOUTS.md` (§4 Fig. 5, §4.1 pin 18) and `sources/seeed-flex/flex.md` stated Figure 5 labels pin 18 as `"an output feeding the internal DAC"` and omitted `respeaker_flex_xiao_gpio_control`.
     - **Correction applied:** Cited `respeaker_flex_xiao_gpio_control` (`Input (RO) | Floating / GPI2`) and noted `pinheader_1.png` labels only net `I2S_DATA2` without evidence it feeds the internal DAC.
-    - **Citations:** `docs/images/pinheader_1.png` and `https://wiki.seeedstudio.com/respeaker_flex_xiao_gpio_control/`.
+    - **Citations:** `docs/images/pinheader_1.png` and `https://wiki.seeedstudio.com/respeaker_flex_xiao_gpio_control/` (upstream markdown: `Seeed-Studio/wiki-documents` `sites/en/docs/Sensor/reSpeaker_flex/reSpeaker_flex_gpio.md` lines 56–60).
 
 36. **`AU-12` (Low) — Pin 19 (`I2S_DATA1`) Stereo Channel Mapping**
     - **Original issue:** `PINOUTS.md` (§1.2 `J2-30`, §4.1 pin 19) described `I2S_DATA1` only as `"Left slot = mono mic"`.
@@ -268,7 +268,7 @@ This document summarizes the complete pin-by-pin and specification-by-specificat
 39. **`AU-15` (Info) — Speaker DC Resistance (`Re`) & MAX98357 Stereo `49.9 kΩ` Jumpers**
     - **Original issue:** `PINOUTS.md` §6.1 stated a multimeter reads `"~8 Ω"` across an 8 Ω speaker, and §5 did not note the stereo board's `49.9 kΩ` gain resistors (`pinouts-stereo.md` text copy-pastes `100K` from mono).
     - **Correction applied:** Clarified `~6.0–7.5 Ω` DC resistance (`Re`) for an 8 Ω nominal voice coil in §6.1 and noted the stereo PCB's `49.9 kΩ` (`R1`/`R3`) jumper resistors in §5.
-    - **Citations:** `Adafruit MAX98357 Breakout - Stereo rev B.sch` (`R1`/`R3 = 49.9 kΩ`, `R2 = 370 kΩ`, `R4 = 487 kΩ`).
+    - **Citations:** `https://github.com/adafruit/Adafruit-MAX98357-I2S-Amp-Breakout/blob/master/Adafruit%20MAX98357%20Breakout%20-%20Stereo%20rev%20B.sch` (`R1`/`R3 = 49.9K` on shared `GAIN` jumper `SJ1`, `R2 = 370K`, `R4 = 487K`).
 
 ---
 

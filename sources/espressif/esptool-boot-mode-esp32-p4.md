@@ -19,8 +19,10 @@ ESP32-P4 boot-mode / strapping-pin table; it is not bulk-copied here.
   I2S1 (GPIO27–30), I2C (GPIO7/8), display-control (GPIO4/5/6/20/21) and
   camera-reset (GPIO26) pins all avoid the ESP32-P4 strapping range. Note,
   however, that on the OSPTEK ESP32-P4C5 Core Board, **P4 GPIO6 is internally
-  connected to ESP32-C5 GPIO2** (an ESP32-C5 strapping pin and ESP-Hosted
-  control IO; see Core Board User Guide p. 10 / `c5-p4-connection.png`), and
+  connected to ESP32-C5 GPIO2** (ESP32-C5 `MTMS`, a JTAG/strapping pin with
+  no chip boot-mode effect — C5 boot mode uses `GPIO26–28`; whether C5
+  firmware drives `GPIO2` is an open bench check; see Core Board User Guide
+  p. 10 / `c5-p4-connection.png`), and
   **P4 GPIO54** is internally connected to `C5CHIP_PU` (plus `R28` `0R` to
   `ESP_RST` on the carrier).
 - The same page documents the boot modes (SPI flash boot vs. download mode
