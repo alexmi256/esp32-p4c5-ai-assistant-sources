@@ -133,6 +133,8 @@ cd esp32-p4c5-ai-assistant-sources
 git submodule update --init --recursive
 ```
 
+> **New workspaces & `git worktree`s:** When opening a fresh worktree or a clone created without `--recurse-submodules`, `vendor/*` directories start empty. Run `git submodule update --init --recursive` before inspecting vendor schematics/datasheets or building `vendor/xiaozhi-esp32`.
+
 ## Toolchain & Board Preflight
 
 ESP-IDF is **not** vendored in this repository; install it at the system/user level and activate it in your shell before building firmware in `vendor/xiaozhi-esp32`:
@@ -154,6 +156,7 @@ ESP-IDF is **not** vendored in this repository; install it at the system/user le
 
 ## Pointers
 
+- **[AGENTS.md](AGENTS.md)** — guidance for AI coding and research agents (new-workspace submodule initialization, repo layout, verification rules, hardware invariants, and PR workflow).
 - **[PINOUTS.md](PINOUTS.md)** — pin-by-pin tables (§1 P4C5 headers, §2 SC2336 single-connection note, §3 LCD + adapter, §4 reSpeaker Flex 20-pin header, XIAO pads, and 24-pin FPC mic interface, §5 MAX98357, §6 speakers + power) and reference images.
 - **[PINOUT_REVIEW_SUMMARY.md](PINOUT_REVIEW_SUMMARY.md)** — independent pinout review summary documenting every verified discrepancy, correction, and authoritative vendor source citation across all user-written docs.
 - **[sources/SOURCES.md](sources/SOURCES.md)** — index of every direct source in this repo, with sizes and what each file is useful for.
