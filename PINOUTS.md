@@ -380,8 +380,8 @@ Full detail: `vendor/osptek-esp32p4c5/docs/ESP32-P4-Camera_Spec.pdf`
 **Unit status (2026-12-12):** assumed **`YDP1010BT006-V1`** from physical
 outline dimensions (`148.00 × 235.00 × 3.64 mm`; panel label not separately
 verified — touch/driver IC JD9366TC is identical across all four variants,
-while cover glass/outline and luminance differ). Display rendering verified on
-this hardware by flashing OSPTEK's prebuilt
+while cover glass/outline and luminance differ). Display rendering and touch
+input verified on this hardware by flashing OSPTEK's prebuilt
 `esp32p4-idf6_jd9366-mipi_osptek-boot-anim_lvgl9_0x0.bin` at `0x0` with
 adapter `J3`/`J4` left unconnected.*
 
@@ -879,5 +879,5 @@ max).
     physical dimensions (`148.00 × 235.00 × 3.64 mm`, unconfirmed by panel
     label); prebuilt display demo
     (`esp32p4-idf6_jd9366-mipi_osptek-boot-anim_lvgl9_0x0.bin`) flashed at
-    `0x0` and screen rendering verified (`J3`/`J4` unconnected). `C5 GPIO2`
-    behaviour remains open.
+    `0x0` with screen rendering and touch input verified (`J3`/`J4`
+    unconnected). `C5 GPIO2` behaviour remains open.
