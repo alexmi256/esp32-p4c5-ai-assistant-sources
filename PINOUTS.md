@@ -352,12 +352,12 @@ Brief facts, for bring-up only:
 | Power (from J1) | AVDD 2.8 V, IOVDD/DOVDD 1.8 V; DVDD supplied internally by SC2336 on-chip LDO (FPC pins 23–24 tied to AVDD) |
 | Driver | ESP-IDF `espressif/esp_cam_sensor` includes a full SC2336 driver; xiaozhi uses `esp_video` (SC2336 is a named-supported sensor) |
 
-**Measure before trusting one label:** J1 pin 24 is named AVDD2V8 on the
+**Measure before trusting one label (unmeasured — assumed in spec):** J1 pin 24 is named AVDD2V8 on the
 J1 symbol, but the feeding LDO's second output is labelled 3V0 on the
 schematic (`U1` `VRD1830MLX` **`VOUT2` = `3V0`**; `VOUT1` = `1V8`).
-Measure pin 24 with the board powered. SC2336 AVDD absolute maximum is
-3.4 V (`SC2336_Datasheet_V0.7.pdf` Table 3-1 p. 27), so 3.0 V is still
-within spec — record the actual value. (On `J1` pin 23, the carrier
+SC2336 AVDD absolute maximum is 3.4 V (`SC2336_Datasheet_V0.7.pdf` Table 3-1 p. 27),
+so 3.0 V is still within spec. **Status (2026-12-12):** not measured with a
+multimeter on this unit; assumed within spec (≤ 3.0 V) from the schematic. (On `J1` pin 23, the carrier
 schematic labels `DVDD1V5` / `1V5` as an unpowered floating net for
 OV2710 compatibility; `SC2336_Datasheet_V0.7.pdf` pp. 2, 8 confirms
 `DVDD` is supplied by an internal on-chip LDO (`DVDD 内供`),
@@ -377,9 +377,13 @@ Full detail: `vendor/osptek-esp32p4c5/docs/ESP32-P4-Camera_Spec.pdf`
 *Figure 3 — 10.1" MIPI adapter board V1.1. Source:
 `vendor/osptek-display-10.1inch/versions/YDP1010BT006-V1/adapter/PCB-10.1-P4-adapter-V1.1.pdf`
 (schematic) and `adapter-board-schematic.jpg` in the display submodule.
-Panel part number on the actual unit (B005 vs BT003/BT006/BT008)
-should be confirmed from the panel label — touch behaviour is identical
-across all four, while cover glass/outline and luminance differ.*
+**Unit status (2026-12-12):** assumed **`YDP1010BT006-V1`** from physical
+outline dimensions (`148.00 × 235.00 × 3.64 mm`; panel label not separately
+verified — touch/driver IC JD9366TC is identical across all four variants,
+while cover glass/outline and luminance differ). Display rendering and touch
+input verified on this hardware by flashing OSPTEK's prebuilt
+`esp32p4-idf6_jd9366-mipi_osptek-boot-anim_lvgl9_0x0.bin` at `0x0` with
+adapter `J3`/`J4` left unconnected.*
 
 Panel: 10.1" TFT, IPS **in-cell** (touch sensor inside the display
 cell), 800×1280, 16.7M colours, normally black, NTSC 60%, contrast
@@ -850,20 +854,30 @@ max).
    (`3.072 MHz` BCLK, per MakerGuides Circular units). Probe MCLK
    (pin 1) with the P4 GPIO Hi-Z to confirm the `24.576 MHz` output
    measured in Issue #2.
-3. Camera J1 pin 24 voltage (label 2.8 V vs LDO 3V0).
-4. Adapter J3-2 (TP_INTo) idle voltage: expect ~1.6–1.8 V, ~0 V asserted.
+3. Camera J1 pin 24 voltage (label 2.8 V vs LDO 3V0). **Status (2026-12-12):**
+   not measured with a multimeter; assumed ≤ 3.0 V (within SC2336 3.4 V
+   abs max) based on the P4C5 V1.5 schematic.
+4. Adapter J3-2 (TP_INTo) idle voltage: expect ~1.6–1.8 V, ~0 V asserted
+   *(unmeasured — schematic assumption; J3 left unwired in Stage 0–1)*.
 5. I2C scan on GPIO7/8: expect 0x18 (AIC3104 and/or ES8311 — ambiguous),
    0x2C (XVF3800), 0x30 (camera), 0x68 (touch; also check 0x48/0x5A).
    If XVF3800 I2C is left unwired, expect 0x18/0x30/0x68 and **no
    0x2C** — do not misread that as a fault.
 6. D2-pad continuity on the Flex (expect continuity to the XVF3800
-   reset net / RST button).
-7. Header pin-11 VDDIO voltage with the board powered over USB-C: expect ~3.3 V.
+   reset net / RST button) *(unmeasured — schematic/wiki assumption)*.
+7. Header pin-11 VDDIO voltage with the board powered over USB-C: expect ~3.3 V
+   *(unmeasured — schematic assumption)*.
 8. Bench current measurement (P4C5+LCD+camera, XVF3800) to confirm the
-   5 V / 3 A recommendation.
+   5 V / 3 A recommendation *(unmeasured — power-budget estimate)*.
 9. Combined P4 + Flex + MAX98357 32-bit I2S slot bench integration (§5),
    plus physical `SY7200` vs `SY7200A` chip marking and 25 kHz PWM
    dimming linearity (§3.3).
 10. Panel part number on the actual unit (`B005` vs `BT003`/`BT006`/`BT008`),
     and check whether OSPTEK's `ESP32-C5_ESP-Hosted_v2.12.9` firmware
     drives `C5 GPIO2` (internally wired to `P4 GPIO6` / `TP_RST`).
+    **Status (2026-12-12):** panel is **assumed `YDP1010BT006-V1`** from
+    physical dimensions (`148.00 × 235.00 × 3.64 mm`, unconfirmed by panel
+    label); prebuilt display demo
+    (`esp32p4-idf6_jd9366-mipi_osptek-boot-anim_lvgl9_0x0.bin`) flashed at
+    `0x0` with screen rendering and touch input verified (`J3`/`J4`
+    unconnected). `C5 GPIO2` behaviour remains open.
