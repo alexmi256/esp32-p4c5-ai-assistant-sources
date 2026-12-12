@@ -95,10 +95,22 @@ Chip: Espressif **ESP32-P4NRW32X** (chip revision v3.x, dual HP RISC-V +
 1 LP RISC-V, up to 400 MHz — part number legible on the SoC marking in
 the Core Board and Module User Guide photos; Core Board README specifies
 revision v3.x), 16 MB external serial NOR flash, 32 MB PSRAM in-package.
+**Verified on this unit (2026-12-12)** in `/dev/ttyACM0` boot
+captures: `ESP32-P4` rev `v3.2`, 32 MB PSRAM @ 200 MHz, and **16 MB Boya
+external SPI NOR flash** (`spi_flash: detected chip: boya` with
+`CONFIG_SPI_FLASH_SUPPORT_BOYA_CHIP=y`, eliminating the generic-driver
+warning).
 Wi-Fi/BT comes from an ESP32-C5 co-processor on the same 88-pin
 stamp-hole core module, linked to the P4 by SDIO + IO *inside* the
 module (Core Board User Guide p. 10, `c5-p4-connection.png`); the C5 SDIO
-pins are not broken out. The carrier also accepts a P4C6 core module,
+pins are not broken out. Running `ESP-Hosted_v2.12.9`, the C5 reported
+protocol version `2.12.0` (`Identified slave [esp32c5]`,
+`TRANSPORT_TX_ACTIVE`), which emitted version-mismatch warnings against
+host `esp_hosted 2.13.0` (`^2.12.11`) in Stage 1.1; pinning host
+`esp_hosted` to `~2.12.9` (`2.12.13`) in Stage 1.2 verified a clean
+warning-free handshake, persistent Wi-Fi across reboots, and a working
+on-board `ES8311`/`NS4150` multi-turn voice loop.
+The carrier also accepts a P4C6 core module,
 hence the C6/C5 dual labels on the schematic — this board is fitted with
 the C5 variant.
 
