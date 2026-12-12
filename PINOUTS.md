@@ -111,13 +111,13 @@ I2C scan:
 |---|---|---|
 | 0x18 | ES8311 (P4C5 on-board codec) **and** TLV320AIC3104 (XVF3800 on-board DAC) | **Same-address collision, dormant.** Both ACK 0x18. A scan showing 0x18 does **not** by itself prove the ES8311. **Standing rule: no code may address 0x18 on this bus.** If 0x18 traffic is ever needed, move XVF3800 I2C to a genuinely free bus (`I2C_NUM_0`, free pins + pull-ups) first — never to GPIO27/28, which are the I2S1 clocks. |
 | 0x2C | reSpeaker XVF3800 (XMOS control) | Probe-only in the draft board. I2C is optional for audio/AEC (XMOS datasheet §2.5). |
-| 0x30 | SC2336 camera (SCCB) | Sensor PID 0xCB3A. |
-| 0x68 | JD9366TC touch | Trust 0x68 first (all OSPTEK code); the JD9366TC datasheet contradicts itself (0x90h in §3.3, 0x5A in §10.3), so scan 0x48/0x5A/0x68 on first bring-up. Chip-ID read should return 0x9032. |
+| 0x30 | SC2336 camera (SCCB) | Sensor PID `0xCB3A` (**verified 2026-12-12**: ACKs at `0x30`, regs `0x3107`/`0x3108` read `0xCB3A`). |
+| 0x68 (also 0x5A) | JD9366TC touch | **Verified (2026-12-12):** ACKs at **both `0x68` and `0x5A`** simultaneously (`0x48` NACKs), and both return chip ID `0x9032` at register `0x40008076` (explaining the datasheet §10.3 `0x5A` vs OSPTEK `0x68` discrepancy — do not put another device at `0x5A` on this bus). Use `0x68` in code (all OSPTEK drivers). |
 
-Caveats: ES8311 I2C ACK behaviour with MCLK stopped is **UNVERIFIED
-locally** (no ES8311 datasheet is in the repo, and startup guidance /
-field reports disagree — treat ES8311 as possibly silent on a scan until
-MCLK runs unless bench-checked with MCLK stopped); the AIC3104 will ACK
+Caveats: **Verified (2026-12-12):** on this P4C5 unit (with XVF3800 unwired),
+the on-board ES8311 **ACKs at `0x18` even with MCLK stopped** (as well as with
+12.288 MHz I2S0 MCLK running on `GPIO13`), returning ID registers `0xFD=0x83`,
+`0xFE=0x11`, `0xFF=0x01` in both cases. The AIC3104 will also ACK
 at 0x18 whenever the XVF3800 board is powered. An unpowered XVF3800
 plugged into the bus clamps SDA/SCL toward ~1.06 V via its on-board
 4.7 kΩ pull-ups to dead VDDIO — **power the XVF3800 whenever it is wired
@@ -862,7 +862,15 @@ max).
 5. I2C scan on GPIO7/8: expect 0x18 (AIC3104 and/or ES8311 — ambiguous),
    0x2C (XVF3800), 0x30 (camera), 0x68 (touch; also check 0x48/0x5A).
    If XVF3800 I2C is left unwired, expect 0x18/0x30/0x68 and **no
-   0x2C** — do not misread that as a fault.
+   0x2C** — do not misread that as a fault. **Status (2026-12-12 —
+   verified on Stage 0 bundle without XVF3800):** 100 kHz scan on
+   `GPIO7`/`GPIO8` returned 4 ACKing addresses: `0x18` (ES8311: ACKs
+   both with MCLK stopped and with 12.288 MHz I2S0 MCLK on `GPIO13`, ID
+   regs `0xFD=0x83`, `0xFE=0x11`, `0xFF=0x01`), `0x30` (SC2336: PID
+   `0xCB3A` at `0x3107`/`0x3108`), and **both `0x5A` and `0x68`**
+   (JD9366TC: both return chip ID `0x9032` at `0x40008076`; `0x48`
+   NACKs). `0x2C` NACKed as expected (XVF3800 not yet wired; re-check
+   `0x2C` in Stage 2).
 6. D2-pad continuity on the Flex (expect continuity to the XVF3800
    reset net / RST button) *(unmeasured — schematic/wiki assumption)*.
 7. Header pin-11 VDDIO voltage with the board powered over USB-C: expect ~3.3 V
