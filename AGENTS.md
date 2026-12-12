@@ -29,7 +29,7 @@ git submodule update --init --recursive
 
 Notes on submodules:
 - Four submodules (`vendor/osptek-*`) use HTTPS URLs; three (`vendor/xiaozhi-esp32`, `vendor/respeaker-xvf3800`, `vendor/respeaker-xvf3800-esphome`) use SSH (`git@github.com:...`). Initializing them requires network access and GitHub SSH access (or a local git URL rewrite).
-- `vendor/xiaozhi-esp32` tracks the active development branch `osptek-p4c5` of `alexmi256/xiaozhi-esp32`. Commit and push firmware changes inside that fork before updating its submodule pointer in this repo.
+- `vendor/xiaozhi-esp32` points to the project's fork (`alexmi256/xiaozhi-esp32`, forked from `78/xiaozhi-esp32`) tracking the `osptek-p4c5` branch. All firmware changes and PRs for `xiaozhi-esp32` must branch from and merge into **`osptek-p4c5`** on `alexmi256/xiaozhi-esp32` (never `main` or upstream `78/xiaozhi-esp32`). After merging a PR into `osptek-p4c5`, fast-forward `vendor/xiaozhi-esp32` to `origin/osptek-p4c5` and update the submodule pointer in this repo to that merged commit.
 - The other six submodules are read-only upstream vendor references — do not modify them or bump their pinned commits unless intentionally updating vendor sources.
 
 ## Repository Layout
@@ -77,7 +77,8 @@ Do not revert or contradict these settled verdicts without new primary-source or
 
 ## Git & Pull Request Conventions
 
-- Branch from up-to-date `main` using descriptive names (e.g., `docs/...`, `chore/...`, `fix/...`).
+- **This repo (`esp32-p4c5-ai-assistant-sources`):** Branch from up-to-date `main` using descriptive names (e.g., `docs/...`, `chore/...`, `fix/...`) and target `main` in PRs.
+- **Firmware fork (`vendor/xiaozhi-esp32` → `alexmi256/xiaozhi-esp32`):** Branch from up-to-date `osptek-p4c5`, push feature branches to `alexmi256/xiaozhi-esp32`, and open/merge PRs into **`osptek-p4c5`** (not `main` or upstream `78/xiaozhi-esp32`). Once merged, update this repo's `vendor/xiaozhi-esp32` submodule pointer to the final merged commit on `origin/osptek-p4c5`.
 - Use concise Conventional Commit prefixes (`docs:`, `chore:`, `fix:`, `feat:`) for commit messages and PR titles.
 - Reference staged GitHub issues (`Refs #<n>` / `Closes #<n>`) in PR descriptions when applicable.
 - Review `git status` and `git diff` before committing to ensure no unintended submodule pointer changes or temporary build artifacts are included.
