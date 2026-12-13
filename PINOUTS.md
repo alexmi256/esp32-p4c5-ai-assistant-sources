@@ -103,13 +103,15 @@ warning).
 Wi-Fi/BT comes from an ESP32-C5 co-processor on the same 88-pin
 stamp-hole core module, linked to the P4 by SDIO + IO *inside* the
 module (Core Board User Guide p. 10, `c5-p4-connection.png`); the C5 SDIO
-pins are not broken out. Running `ESP-Hosted_v2.12.9`, the C5 reported
-protocol version `2.12.0` (`Identified slave [esp32c5]`,
-`TRANSPORT_TX_ACTIVE`), which emitted version-mismatch warnings against
-host `esp_hosted 2.13.0` (`^2.12.11`) in Stage 1.1; pinning host
-`esp_hosted` to `~2.12.9` (`2.12.13`) in Stage 1.2 verified a clean
-warning-free handshake, persistent Wi-Fi across reboots, and a working
-on-board `ES8311`/`NS4150` multi-turn voice loop.
+pins are not broken out. The C5 now runs **ESP-Hosted 2.13.1**; the P4
+host resolves `esp_hosted 2.13.1` from the stock `^2.12.11`
+(`Identified slave [esp32c5]`, `TRANSPORT_TX_ACTIVE`,
+`got co-processor transport size: 1536`, `transport size matches host
+transport size: 1536`) with no version-mismatch or transport-size
+warnings. The temporary OSPTEK `~2.12.9` pin used in Stage 1.2 was
+removed in `alexmi256/xiaozhi-esp32#4`; the factory 2.12.9 image is
+kept only for reference in the vendor submodule. The headless
+`ES8311`/`NS4150` voice path is unchanged from the Stage 1.2 bench.
 The carrier also accepts a P4C6 core module,
 hence the C6/C5 dual labels on the schematic — this board is fitted with
 the C5 variant.
@@ -206,7 +208,7 @@ even pins right column.
 | 20 | GPIO3 | Free GPIO (`LP_GPIO3` / pad-JTAG `MTDI` at reset) | 3.3 V | Free. LP GPIO (deep-sleep wake capable); conflicts with pin-JTAG `MTDI` at reset. |
 | 21 | GPIO4 | In — LCD tearing effect (TE) | 1.8 V | **Used (optional).** Via carrier `R3 (0R)` / adapter J3-4 (silkscreen `LCD_TE`). Panel-side 1.8 V logic (`VOH = 1.6–1.8 V`) into P4 3.3 V-domain `VIH` (2.475 V) — same out-of-spec margin issue as `GPIO21` (`TP_INT`). Unused in OSPTEK examples (`avoid_tearing = false`). Optional wire. |
 | 22 | GPIO5 | Out — LCD reset (LCD_RST) | 3.3 V pin / 1.8 V net | **Used (optional).** Via carrier `R2 (0R)` (with `R53` 10 kΩ pull-up to `+3V3` and `C14` 0.1 µF to GND on carrier) / adapter J3-3. **Pull-low-only (open-drain)** — diode-coupled (`D2`, 1N4148) on the adapter, pulled up to 1.8 V by `R5` 10 kΩ. Drive open-drain: pull low to reset, high-Z otherwise. Carrier `R53` reverse-biases `D2` when Hi-Z. Low level is marginal by design (~0.4–0.5 V vs panel VIL max 0.54 V); the adapter K1 button is the reliable reset path. |
-| 23 | GPIO6 | Out — touch reset (`TP_RST`) / **internal C5 `GPIO2`!** | 3.3 V pin / 1.8 V net | **Used (optional) — CAUTION: internal P4↔C5 link.** Core User Guide p. 10 & `c5-p4-connection.png` show **P4 `GPIO6` is internally wired to ESP32-C5 `GPIO2`** (`MTMS`, a C5 JTAG/strapping pin with no chip boot-mode effect — C5 boot mode uses `GPIO26–28`). Whether OSPTEK's C5 firmware (`ESP-Hosted v2.12.9`) drives `C5 GPIO2` is an **open bench check** (Appendix #10); verify before driving `GPIO6` for `TP_RST` (via `R9 0R` / adapter J3-5, silkscreen `TP_RST`). On the adapter side, `D3` (1N4148) + `R6` 10 kΩ to 1.8 V require pull-low-only (open-drain) drive. Needed for warm-reboot touch recovery: DSI SWRESET (0x01) is display-only. |
+| 23 | GPIO6 | Out — touch reset (`TP_RST`) / **internal C5 `GPIO2`!** | 3.3 V pin / 1.8 V net | **Used (optional) — CAUTION: internal P4↔C5 link.** Core User Guide p. 10 & `c5-p4-connection.png` show **P4 `GPIO6` is internally wired to ESP32-C5 `GPIO2`** (`MTMS`, a C5 JTAG/strapping pin with no chip boot-mode effect — C5 boot mode uses `GPIO26–28`). Whether the current C5 firmware (`ESP-Hosted 2.13.1`; factory `2.12.9`) drives `C5 GPIO2` is an **open bench check** (Appendix #10); verify before driving `GPIO6` for `TP_RST` (via `R9 0R` / adapter J3-5, silkscreen `TP_RST`). On the adapter side, `D3` (1N4148) + `R6` 10 kΩ to 1.8 V require pull-low-only (open-drain) drive. Needed for warm-reboot touch recovery: DSI SWRESET (0x01) is display-only. |
 | 24 | GPIO7 | In/out — I2C SDA (shared bus) | 3.3 V | **Used.** Shared bus: ES8311 + SC2336 SCCB (via 1.8 V shifter) + JD9366TC touch + XVF3800 (0x2C). See §1.1. |
 | 25 | GPIO8 | In/out — I2C SCL (shared bus) | 3.3 V | **Used.** Shared bus, as GPIO7. **Note: GPIO8 is J4 pin 25, not pin 26** (J4 pin 26 is GPIO9, I2S0 DOUT to the ES8311). |
 | 26 | GPIO9 | **Out — I2S0 DOUT (P4 → ES8311 `DSDIN`)** | 3.3 V | **Used** (on-board ES8311, I2S0 DAC data in). Not part of the XVF3800/MAX98357 route; available as a bring-up fallback. |
@@ -893,8 +895,8 @@ max).
    plus physical `SY7200` vs `SY7200A` chip marking and 25 kHz PWM
    dimming linearity (§3.3).
 10. Panel part number on the actual unit (`B005` vs `BT003`/`BT006`/`BT008`),
-    and check whether OSPTEK's `ESP32-C5_ESP-Hosted_v2.12.9` firmware
-    drives `C5 GPIO2` (internally wired to `P4 GPIO6` / `TP_RST`).
+    and check whether the C5 ESP-Hosted firmware (`2.13.1` now, factory
+    `2.12.9`) drives `C5 GPIO2` (internally wired to `P4 GPIO6` / `TP_RST`).
     **Status (2026-12-12):** panel is **assumed `YDP1010BT006-V1`** from
     physical dimensions (`148.00 × 235.00 × 3.64 mm`, unconfirmed by panel
     label); prebuilt display demo

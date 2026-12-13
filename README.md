@@ -63,7 +63,7 @@ The ESP32-P4C5, the LCD, the LCD driver/converter board, and the camera each hav
 | [osptek/display-tft-10.1inch-800x1280](https://github.com/osptek/display-tft-10.1inch-800x1280) | `52a7344960dc2204e95c46bdbadd5bfa8ce9f7c2` | `vendor/osptek-display-10.1inch` | JD9366TC datasheet; panel datasheet; adapter schematic V1.1; IDF5/IDF6 JD9366 examples (incl. `esp_lcd_touch_jd9366`) |
 | [osptek/accessory-camera-mipi-sc2336](https://github.com/osptek/accessory-camera-mipi-sc2336) | `9f51a2187531e17b389faa72572a3316d6f6208d` | `vendor/osptek-camera-sc2336` | SC2336 camera module + demo; camera adapter schematic |
 | [respeaker/reSpeaker_Flex](https://github.com/respeaker/reSpeaker_Flex) | `99a5047129c158beb655daf5f38b325ebef0974a` | `vendor/respeaker-xvf3800` | Flex firmware repo (`xmos_firmwares/i2s/v1.0.4/respeaker_flex_i2s_l16k2ch_v1.0.4.bin` for this build — I2S, linear geometry, 16 kHz pipeline, 2 channels). **Do not flash any USB firmware onto the Flex** — it disables the I2S path. |
-| [alexmi256/xiaozhi-esp32](https://github.com/alexmi256/xiaozhi-esp32/tree/osptek-p4c5) (`osptek-p4c5`, fork of [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32)) | `a33dd810154220e6568894e701f12324144801c9` | `vendor/xiaozhi-esp32` | Xiaozhi firmware fork (`osptek-p4c5` dev branch); OSPTEK ESP32-P4C5 board (`osptek-p4c5-onboard-audio` / `osptek-p4c5-respeaker-audio`) with Stage 1.2 headless bring-up verified; custom-board guide (`docs/custom-board.md`); closest P4 boards (Waveshare P4 WiFi6 touch LCD, P4 Function EV board, Seeed XIAO ESP32-S3 + XVF3800) |
+| [alexmi256/xiaozhi-esp32](https://github.com/alexmi256/xiaozhi-esp32/tree/osptek-p4c5) (`osptek-p4c5`, fork of [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32)) | `815114b6b272e375ef1d184248dca59a9e7b7aa6` | `vendor/xiaozhi-esp32` | Xiaozhi firmware fork (`osptek-p4c5` dev branch); OSPTEK ESP32-P4C5 board (`osptek-p4c5-onboard-audio` / `osptek-p4c5-respeaker-audio`) with Stage 1.2 headless bring-up and C5 ESP-Hosted 2.13.1 alignment verified; custom-board guide (`docs/custom-board.md`); closest P4 boards (Waveshare P4 WiFi6 touch LCD, P4 Function EV board, Seeed XIAO ESP32-S3 + XVF3800) |
 | [osptek/esp32-p4c5-core-board](https://github.com/osptek/esp32-p4c5-core-board) | `72eec71bc2dfc9ac94ae81fda6e32a6a10c31cca` | `vendor/osptek-esp32p4c5-core-board` | Core-module details (`GPIO14–19` SDIO, `GPIO6 ↔ C5 GPIO2`, `GPIO54 = C5CHIP_PU`) |
 | [formatBCE/Respeaker-ESPHome-integration](https://github.com/formatBCE/Respeaker-ESPHome-integration) | `5b4e8a6bd95ce9c17ca13182e6b2a1bdb7766acd` | `vendor/respeaker-xvf3800-esphome` | ESPHome XVF3800 config (unified repo: Lite + XVF3800 + Koala); verified the 0x18 collision (AIC3104 on the host I2C bus via XIAO GPIO5/6 = 20-pin header `U1` pins 5–6). Includes v1.1.0 master-48k firmware and `decimator` component (48→16 kHz, keeps 1 frame of 3, no filter). |
 
@@ -144,22 +144,23 @@ ESP-IDF is **not** vendored in this repository; install it at the system/user le
 1. **Install ESP-IDF `>= 6.0.1`** with `esp32p4` target support (required by `vendor/xiaozhi-esp32/main/idf_component.yml`; verified with `ESP-IDF v6.1.1` via `/opt/esp-idf/export.sh`).
    - On Linux, ensure your user has serial port permissions (`uucp` group on Arch, `dialout` on Debian/Ubuntu) for the J7 debug USB-C port (CH343P USB-UART, typically `/dev/ttyACM0`).
    - Verify the toolchain: `idf.py --version`.
-2. **Flash the ESP32-C5 wireless co-processor (one-time)**:
+2. **Flash the ESP32-C5 wireless co-processor**:
    - Set slide switch `S1` **DOWN** (ESP32-C5) and connect USB-C to **J7** (rightmost port).
-   - Flash the merged ESP-Hosted v2.12.9 binary at `0x0` (not `0x10000`):
+   - Flash the merged ESP-Hosted **2.13.1** binary at `0x0` (not `0x10000`):
      ```bash
      esptool --chip esp32c5 -p /dev/ttyACM0 -b 460800 write-flash 0x0 \
-       vendor/osptek-esp32p4c5/firmware/ESP32-C5_ESP-Hosted_v2.12.9_merged_0x0.bin
+       firmware/ESP32-C5_ESP-Hosted_v2.13.1_merged_0x0.bin
      ```
+   - The C5 must stay on the same `esp_hosted` major.minor line as the P4 host (2.13.x here). The old vendor `ESP32-C5_ESP-Hosted_v2.12.9` image remains in `vendor/osptek-esp32p4c5/firmware/` for reference only.
 3. **Switch back to ESP32-P4** (`S1` **UP**) and verify detection:
    ```bash
    esptool --chip esp32p4 -p /dev/ttyACM0 chip-id
    ```
-   - **Verified hardware capture (2026-12-12, `/dev/ttyACM0`):** `ESP32-P4` rev `v3.2`, 32 MB PSRAM @ 200 MHz, **16 MB Boya external SPI flash** (`spi_flash: detected chip: boya` with `CONFIG_SPI_FLASH_SUPPORT_BOYA_CHIP=y`, zero generic-driver warnings), and C5 `ESP-Hosted_v2.12.9` co-processor (`Identified slave [esp32c5]`, `TRANSPORT_TX_ACTIVE`). In Stage 1.1, host `esp_hosted 2.13.0` (`^2.12.11`) emitted version-mismatch warnings against C5 protocol `2.12.0`; pinning OSPTEK P4C5 to `~2.12.9` (resolving to `2.12.13`) in Stage 1.2 eliminated all version-mismatch and transport-size warnings.
+   - **Verified hardware capture (2026-12-12, `/dev/ttyACM0`):** `ESP32-P4` rev `v3.2`, 32 MB PSRAM @ 200 MHz, **16 MB Boya external SPI flash** (`spi_flash: detected chip: boya` with `CONFIG_SPI_FLASH_SUPPORT_BOYA_CHIP=y`, zero generic-driver warnings), and C5 **ESP-Hosted 2.13.1** co-processor (`Identified slave [esp32c5]`, `TRANSPORT_TX_ACTIVE`, `got co-processor transport size: 1536`, `transport size matches host transport size: 1536`). The P4 host resolves `esp_hosted 2.13.1` from the stock `^2.12.11`; the temporary OSPTEK `~2.12.9` pin was removed in `alexmi256/xiaozhi-esp32#4`.
 4. **Stage 1.2 headless build & flash notes (`vendor/xiaozhi-esp32`):**
    - **Use `scripts/build.py` (not bare `idf.py build`):** `python3 scripts/build.py osptek/esp32-p4c5-ai-assistant --name osptek-p4c5-onboard-audio` is required to enable WakeNet/AFE (`srmodels.bin` packed into `generated_assets.bin`) for headless voice bring-up.
    - **Use `idf.py -p /dev/ttyACM0 flash` (not `merged-binary.bin` at `0x0`):** `idf.py flash` preserves the `nvs` partition (stored Wi-Fi credentials and activation state), whereas flashing `merged-binary.bin` at `0x0` wipes `nvs`.
-   - **Stage 1.2 bench verification (2026-12-12, `alexmi256/xiaozhi-esp32#3`, merged at `a33dd810` on `osptek-p4c5`):** Flashed `osptek-p4c5-onboard-audio` (`NoDisplay`) on `/dev/ttyACM0` (`S1=UP`) and verified clean Boya flash + mismatch-free `esp_hosted 2.12.13` ↔ C5 `v2.12.9` SDIO handshake, `ES8311` (`0x18`, `I2S0`) + `NS4150` (`GPIO53`) init, SoftAP (`Xiaozhi-E251`) Wi-Fi provisioning and persistence across reboot, `BOOT` (`GPIO35`) + wake word (`XiaoZhi`) trigger, and multi-turn XiaoZhi voice conversation (onboard MEMS mic → cloud → `J9` speaker).
+   - **Stage 1.2 follow-up bench verification (2026-12-12, `alexmi256/xiaozhi-esp32#4`, merged at `815114b` on `osptek-p4c5`):** Flashed `osptek-p4c5-onboard-audio` (`NoDisplay`) on `/dev/ttyACM0` (`S1=UP`) with C5 **ESP-Hosted 2.13.1** and verified a mismatch-free `esp_hosted 2.13.1` ↔ C5 `2.13.1` SDIO handshake with transport-size negotiation (`1536`), `ES8311` (`0x18`, `I2S0`) + `NS4150` (`GPIO53`) init, Wi-Fi association and DHCP lease, activation, and WakeNet `wn9_hiesp` load. The earlier Stage 1.2 run (`#3`, C5 `2.12.9` + host `2.12.13`) verified SoftAP provisioning, Wi-Fi persistence, `BOOT`/wake-word trigger, and multi-turn voice; the 2.13.1 build preserves the same headless path.
 
 ## Pointers
 
@@ -167,6 +168,7 @@ ESP-IDF is **not** vendored in this repository; install it at the system/user le
 - **[PINOUTS.md](PINOUTS.md)** — pin-by-pin tables (§1 P4C5 headers, §2 SC2336 single-connection note, §3 LCD + adapter, §4 reSpeaker Flex 20-pin header, XIAO pads, and 24-pin FPC mic interface, §5 MAX98357, §6 speakers + power) and reference images.
 - **[PINOUT_REVIEW_SUMMARY.md](PINOUT_REVIEW_SUMMARY.md)** — independent pinout review summary documenting every verified discrepancy, correction, and authoritative vendor source citation across all user-written docs.
 - **[sources/SOURCES.md](sources/SOURCES.md)** — index of every direct source in this repo, with sizes and what each file is useful for.
+- **[firmware/](firmware/)** — merged ESP32-C5 ESP-Hosted images, checksums, and flashing provenance.
 - **Research repo (local-only, NOT included here):** `~/workspace/esp32-ai-assistant` — wiring guide, draft Xiaozhi board port, and the pinout audits. Path only; it is not part of this repo.
 
 ## Key wiring verdicts (brief)

@@ -89,7 +89,7 @@ This document summarizes the complete pin-by-pin and specification-by-specificat
 
 5. **`P4-05` (Major) — Undocumented Internal `P4 GPIO6 ↔ ESP32-C5 GPIO2` Connection**
    - **Original issue:** `PINOUTS.md` §1.3 (`J4-23`), §1.4, §3.3 (`J3-5`), and `esptool-boot-mode-esp32-p4.md` treated `GPIO6` as a display-only `TP_RST` pin.
-   - **Correction applied:** Documented the internal `P4 GPIO6 ↔ ESP32-C5 GPIO2` connection across `PINOUTS.md` (§1.3 `J4-23`, §1.4, §3.3 `J3-5`, Appendix #10), `esptool-boot-mode-esp32-p4.md`, `README.md`, and `sources/SOURCES.md`, noting that `C5 GPIO2` is `MTMS` (a C5 JTAG/strapping pin with no chip boot-mode effect — C5 boot mode uses `GPIO26–28`) and tracking whether OSPTEK's C5 firmware (`ESP-Hosted v2.12.9`) drives `C5 GPIO2` as an open bench check.
+   - **Correction applied:** Documented the internal `P4 GPIO6 ↔ ESP32-C5 GPIO2` connection across `PINOUTS.md` (§1.3 `J4-23`, §1.4, §3.3 `J3-5`, Appendix #10), `esptool-boot-mode-esp32-p4.md`, `README.md`, and `sources/SOURCES.md`, noting that `C5 GPIO2` is `MTMS` (a C5 JTAG/strapping pin with no chip boot-mode effect — C5 boot mode uses `GPIO26–28`) and tracking whether the C5 ESP-Hosted firmware (`2.13.1` now, factory `2.12.9`) drives `C5 GPIO2` as an open bench check.
    - **Citations:** `vendor/osptek-esp32p4c5-core-board/docs/ESP32-P4C5-Core_User Guide 20260521.pdf` p. 10, `vendor/osptek-esp32p4c5-core-board/images/c5-p4-connection.png`, and Espressif ESP32-C5 Series Datasheet (`MTMS` / `GPIO2` strapping & boot-mode tables).
 
 6. **`P4-06` (Major) — Mischaracterization of `GPIO54`, `R28`, and `K1` (`ESP_RST` vs `BOOT`)**
@@ -277,6 +277,6 @@ This document summarizes the complete pin-by-pin and specification-by-specificat
 All documentation-level discrepancies against vendor schematics, datasheets, images, and firmware sources are resolved above. Only physical hardware measurements that require probing assembled units remain open (tracked in `PINOUTS.md` Appendix and `sources/SOURCES.md`):
 
 1. Scope Flex `BCLK` (pin 20) and `LRCK` (pin 2) with P4 in I2S slave mode running `respeaker_flex_i2s_l16k2ch_v1.0.4.bin` (`16 kHz / 1.024 MHz` vs `48 kHz / 3.072 MHz`), and confirm `24.576 MHz` MCLK output on pin 1 with P4 GPIO Hi-Z.
-2. Check whether OSPTEK's `ESP32-C5_ESP-Hosted_v2.12.9` firmware drives `C5 GPIO2` (internally wired to `P4 GPIO6` / `TP_RST`).
+2. Check whether the C5 ESP-Hosted firmware (`2.13.1` now, factory `2.12.9`) drives `C5 GPIO2` (internally wired to `P4 GPIO6` / `TP_RST`).
 3. Measure live camera `J1` pin 24 voltage (`AVDD2V8` vs `3V0`), adapter `J3-2` (`TP_INTo`) idle voltage (`~1.6–1.8 V`), Flex `pin 11` `VDDIO` (`~3.3 V`), and system peak current (`5 V / 3 A` check).
 4. Inspect physical 10.1" panel label (`B005` vs `BT003`/`BT006`/`BT008`), physical boost IC marking (`SY7200` vs `SY7200A`) + `25 kHz` PWM dimming linearity, Flex `D2` reset continuity, `XIAO_D1` board trace, Flex TPA3139D2 output wiring (`PBTL` vs single-channel `BTL`) / 5 V headroom, and combined P4 + Flex + MAX98357 32-bit I2S audio integration.

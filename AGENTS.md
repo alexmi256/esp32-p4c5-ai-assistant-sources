@@ -44,6 +44,7 @@ Notes on submodules:
 | `sources/seeed-flex/flex.md` | Sourced summary of the reSpeaker Flex XVF3800 Linear-4 hardware, firmware, and I2S findings |
 | `sources/adafruit-max98357/` | Extracted Adafruit MAX98357 learn-guide pages |
 | `sources/espressif/` | Pointer notes to live ESP-IDF v6.0.2 I2S and esptool ESP32-P4 boot-mode docs |
+| `firmware/` | Merged ESP32-C5 ESP-Hosted slave images and flashing notes (`ESP32-C5_ESP-Hosted_v2.13.1_merged_0x0.bin`) |
 | `docs/images/` | Local copies of board photos, schematics, and pinout images (kept outside submodules so GitHub Markdown renders them) |
 | `vendor/` | Git submodules: `osptek-esp32p4c5`, `osptek-esp32p4c5-core-board`, `osptek-display-10.1inch`, `osptek-camera-sc2336`, `respeaker-xvf3800`, `respeaker-xvf3800-esphome`, `xiaozhi-esp32` |
 
@@ -67,13 +68,14 @@ Do not revert or contradict these settled verdicts without new primary-source or
   - Confirm `l16k2ch_v1.0.4` bus rate (`16 kHz` / `1.024 MHz` BCLK vs `48 kHz` / `3.072 MHz` BCLK) on the bench; resample `16 ↔ 48 kHz` (`3:1` / `1:3`) only if 48 kHz.
 - **reSpeaker Flex connectors:** Prefer the **20-pin header (`U1`)**. XIAO pads share the same electrical nets — **never wire both to different P4 GPIOs**. XIAO `D2` (`GPIO3`) is active-low XVF3800 hardware reset (do not hold low at boot). The Flex onboard TPA3139D2 only breaks out one speaker JST, so the dual MAX98357A is required for stereo.
 - **Shared I2C bus (`GPIO7` SDA / `GPIO8` SCL):** Touch `0x68`, XVF3800 `0x2C`, SC2336 `0x30`. **`0x18` is a dormant address collision** (`ES8311` on P4C5 + `TLV320AIC3104` on Flex) — **no code may address `0x18`** on this bus.
+- **ESP-Hosted version pairing:** the P4 host `esp_hosted` and the ESP32-C5 slave firmware must stay on the same **major.minor** line. Current pair: host **2.13.1** (stock `^2.12.11`) ↔ C5 **`ESP-Hosted_v2.13.1`**; do not pair a 2.12.x host with a 2.13.x C5 or vice versa.
 - **Display & touch:** Bundle FPC/FFC cables plug into fixed connectors (`SC2336 → P4C5 J1`, `LCD 45P → Adapter J1`, `Adapter J2 → P4C5 J6`); only Adapter **`J3`** is wired by hand. Backlight PWM is on **`GPIO20`** (`25 kHz` LEDC to `SY7200` EN). Touch (`JD9366TC`) must be **polled over I2C** — `TP_INT` is `1.8 V` into a `2.475 V` VIH input, so never configure it as an interrupt. Note `P4 GPIO6` (`TP_RST`) is internally tied to `ESP32-C5 GPIO2`.
 - **Reserved & strapping pins:** Avoid ESP32-P4 strapping pins `GPIO34–38` (keep `GPIO35` high at boot). `GPIO14–19` are internal P4↔C5 SDIO (not broken out), `GPIO9–13` are onboard `ES8311` `I2S0` (`GPIO9` = P4→ES8311 `DSDIN`, `GPIO11` = ES8311 `ASDOUT`→P4), and `GPIO54` is `C5CHIP_PU` (C5 reset/enable).
 
 ## Toolchain & Flashing Notes
 
 - **ESP-IDF is not vendored** in this repository. Install **ESP-IDF `>= 6.0.1`** with `esp32p4` target support at the system/user level (e.g., `source /opt/esp-idf/export.sh`) before building firmware in `vendor/xiaozhi-esp32`.
-- **Board flashing (`J7` rightmost USB-C port, CH343P, typically `/dev/ttyACM0`):** Slide switch `S1` selects **UP = ESP32-P4**, **DOWN = ESP32-C5**. Always verify `S1` before running `esptool` or `idf.py flash`. The one-time ESP32-C5 ESP-Hosted v2.12.9 merged binary flashes at `0x0` (see `README.md` § Toolchain & Board Preflight).
+- **Board flashing (`J7` rightmost USB-C port, CH343P, typically `/dev/ttyACM0`):** Slide switch `S1` selects **UP = ESP32-P4**, **DOWN = ESP32-C5**. Always verify `S1` before running `esptool` or `idf.py flash`. The ESP32-C5 ESP-Hosted **2.13.1** merged binary (`firmware/ESP32-C5_ESP-Hosted_v2.13.1_merged_0x0.bin`) flashes at `0x0` (see `README.md` § Toolchain & Board Preflight).
 
 ## Git & Pull Request Conventions
 
