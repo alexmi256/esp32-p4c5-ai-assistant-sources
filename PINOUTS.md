@@ -463,7 +463,7 @@ the rest are optional.
 
 | Pin | Signal | Direction / function | Voltage | Notes |
 |---|---|---|---|---|
-| 1 | LCD_BL | P4 out — backlight enable (SY7200 U1 EN) | 3.3 V (P4 GPIO) | **REQUIRED — the main one.** → P4C5 **J4-31, GPIO20 (designated pin)**. Backlight is ON by default (10 kΩ pull-up R1 to VCC3V3), so with this wire left off the backlight stays on; drive GPIO20 low to turn it off. **Dimming is available through this pin:** the SY7200 EN pin is an EN/PWM dimming input (20 kHz–1 MHz per the SY7200A datasheet), so 25 kHz LEDC PWM on GPIO20 dims (0% = off, 100% = full 80 mA). There is no separate PWM pin — panel LEDPWM (FPC pin 28) is a panel *output*, unconnected. Fitted-part suffix (SY7200 vs SY7200A) and dimming linearity at 25 kHz are UNVERIFIED — bench-check linearity. |
+| 1 | LCD_BL | P4 out — backlight enable (SY7200 U1 EN) | 3.3 V (P4 GPIO) | **REQUIRED — the main one.** → P4C5 **J4-31, GPIO20 (designated pin)**. Backlight is ON by default (10 kΩ pull-up R1 to VCC3V3), so with this wire left off the backlight stays on; drive GPIO20 low to turn it off. **Dimming is available through this pin:** the SY7200 EN pin is an EN/PWM dimming input (20 kHz–1 MHz per the SY7200A datasheet), so 25 kHz LEDC PWM on GPIO20 dims (0% = off, 100% = full 80 mA). There is no separate PWM pin — panel LEDPWM (FPC pin 28) is a panel *output*, unconnected. **Bench-verified (2026-12-13, Stage 2.1):** `25 kHz` LEDC PWM dimming (`0%` completely off and `10%`/`25%`/`50%`/`75%`/`100%` steps) and `60 s` idle dimming (`10%`) verified on bench; fitted-part suffix (`SY7200` vs `SY7200A`) and `300 s` idle screen-off (`0%`) / post-`0%`-sleep wake cycle remain `UNVERIFIED` (pending final user confirmation). |
 | 2 | `TP_INTo` (touch INT out; silkscreen `"TP_NT"`, series 10 kΩ via `R9` to `TP_INT`) | P4 in — touch interrupt output from panel | 1.8 V | **OPTIONAL — poll only, never use as an interrupt.** → P4C5 **J4-32, GPIO21** if wired at all. On the adapter schematic, `TP_INT` (panel pin 36) has `R10` (10 kΩ) to GND, and `R9` (10 kΩ) sits **in series** between `TP_INT` and `TP_INTo` (`J3-2`) — it is not a voltage divider. Expect **~1.6–1.8 V idle, ~0 V asserted** at J3-2 (~0.9 V idle would indicate an unexpected load/fault; **do not** enable ESP32-P4's ~45 kΩ internal pull-down on `GPIO21`, which forms a divider with `R9` and drops 1.8 V to ~1.47 V). 1.8 V is below the P4's 3.3 V-domain VIH (2.475 V, ESP32-P4 datasheet Table 5-4), so a GPIO interrupt here is unreliable by specification. Poll touch over I2C instead (OSPTEK examples poll; the JD9366 touch driver never reads an interrupt GPIO, so enabling one in code would be silently ignored). Level-shift 1.8 V → 3.3 V if an interrupt/wake is ever wanted. May be left unconnected. |
 | 3 | `LCD_RST` | P4 out — panel reset | 1.8 V net (pulled up by R5 10 kΩ to 1V8) | **OPTIONAL — pull-low-only (open-drain).** → P4C5 **J4-22, GPIO5**. Diode-coupled (D2, 1N4148): drive open-drain — pull low to reset, high-Z otherwise; never drive high. Low level is marginal by design (~0.4–0.5 V vs panel VIL max 0.54 V); K1 is the reliable reset path. May be left unconnected — OSPTEK's example uses reset GPIO −1 and relies on power-on reset. |
 | 4 | `TE` (tearing effect; silkscreen `"LCD_TE"`) | P4 in — tearing-effect output from panel | 1.8 V | **OPTIONAL — 1.8 V into 2.475 V VIH out-of-spec warning.** → P4C5 **J4-21, GPIO4**. Driven directly by JD9366TC `TE` (`VOH = 1.6–1.8 V`, no level shifter on the adapter) into P4 3.3 V-domain `VIH` (2.475 V, Table 5-4) — same logic-level margin issue as `TP_INT` (`GPIO21`). Unused in OSPTEK's examples (`avoid_tearing = false`). May be left unconnected. |
@@ -892,8 +892,13 @@ max).
 8. Bench current measurement (P4C5+LCD+camera, XVF3800) to confirm the
    5 V / 3 A recommendation *(unmeasured — power-budget estimate)*.
 9. Combined P4 + Flex + MAX98357 32-bit I2S slot bench integration (§5),
-   plus physical `SY7200` vs `SY7200A` chip marking and 25 kHz PWM
-   dimming linearity (§3.3).
+   plus physical `SY7200` vs `SY7200A` chip marking and `300 s` idle
+   screen-off (`0%`) / post-`0%`-sleep wake cycle (§3.3). **Status
+   (2026-12-13):** `25 kHz` LEDC PWM dimming (`0%` completely off and
+   `10%`/`25%`/`50%`/`75%`/`100%` steps) and `60 s` idle dimming (`10%`)
+   are verified on bench; physical `SY7200` vs `SY7200A` chip marking
+   and the `300 s` idle screen-off / post-`0%`-sleep wake cycle remain
+   `UNVERIFIED` (pending final user confirmation).
 10. Panel part number on the actual unit (`B005` vs `BT003`/`BT006`/`BT008`),
     and check whether the C5 ESP-Hosted firmware (`2.13.1` now, factory
     `2.12.9`) drives `C5 GPIO2` (internally wired to `P4 GPIO6` / `TP_RST`).
