@@ -81,6 +81,10 @@ Do not revert or contradict these settled verdicts without new primary-source or
 
 - **This repo (`esp32-p4c5-ai-assistant-sources`):** Branch from up-to-date `main` using descriptive names (e.g., `docs/...`, `chore/...`, `fix/...`) and target `main` in PRs.
 - **Firmware fork (`vendor/xiaozhi-esp32` → `alexmi256/xiaozhi-esp32`):** Branch from up-to-date `osptek-p4c5`, push feature branches to `alexmi256/xiaozhi-esp32`, and open/merge PRs into **`osptek-p4c5`** (not `main` or upstream `78/xiaozhi-esp32`). Once merged, update this repo's `vendor/xiaozhi-esp32` submodule pointer to the final merged commit on `origin/osptek-p4c5`.
+- **End-to-end delivery workflow (do not stop with uncommitted changes):** When completing an issue that modifies `vendor/xiaozhi-esp32`, finish the full two-PR sequence before considering the task done:
+  1. Never leave verified firmware changes uncommitted or on a detached `HEAD` in `vendor/xiaozhi-esp32`. Create a feature branch from up-to-date `origin/osptek-p4c5`, commit the verified changes, push the branch to `alexmi256/xiaozhi-esp32`, and open a PR targeting `osptek-p4c5`.
+  2. Wait for the `xiaozhi-esp32` PR to be merged into `osptek-p4c5` (do not pin an unmerged feature-branch commit in this repo).
+  3. After merge, fetch and check out the merged `origin/osptek-p4c5` commit in `vendor/xiaozhi-esp32`, commit the updated submodule pointer (along with any doc/verification updates) on a branch from up-to-date `origin/main` in `esp32-p4c5-ai-assistant-sources`, push, and open a PR targeting `main`.
 - Use concise Conventional Commit prefixes (`docs:`, `chore:`, `fix:`, `feat:`) for commit messages and PR titles.
 - Reference staged GitHub issues (`Refs #<n>` / `Closes #<n>`) in PR descriptions when applicable.
 - Review `git status` and `git diff` before committing to ensure no unintended submodule pointer changes or temporary build artifacts are included.
