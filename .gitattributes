@@ -1,0 +1,2 @@
+# Treat firmware images as binary so diffs/PRs do not render them as text.
+*.bin binary

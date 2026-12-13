@@ -126,13 +126,16 @@ contents plus their open/closed GitHub issues, searched 2026-12-06.
   the closest P4 boards (Waveshare P4 WiFi6 touch LCD). Its issues:
   #1802 (OPEN) boot log proves the P4↔C5 SDIO pins (GPIO14–17 = D0–D3,
   18 CLK, 19 CMD, 54 slave reset — WTP4C5 board, not Osptek) and the
-  version-matching rule (host and slave esp-hosted versions must match;
-  confirmed on our unit's 2026-12-12 `/dev/ttyACM0` boot logs, where
-  `esp_hosted 2.13.0` from `^2.12.11` emitted version-mismatch warnings
-  against C5 `ESP-Hosted_v2.12.9` / protocol `2.12.0`, and scoping OSPTEK
-  P4C5 to `~2.12.9` → `2.12.13` in `alexmi256/xiaozhi-esp32#3` verified
-  a clean warning-free handshake, persistent Wi-Fi across reboots, and
-  multi-turn on-board `ES8311`/`NS4150` voice dialogue);
+  version-matching rule (host and slave esp-hosted major.minor must
+  match; confirmed on our unit's 2026-12-12 `/dev/ttyACM0` boot logs,
+  where `esp_hosted 2.13.x` from `^2.12.11` warned against the factory
+  C5 `ESP-Hosted_v2.12.9` / protocol `2.12.x`, the temporary `~2.12.9`
+  pin in `alexmi256/xiaozhi-esp32#3` removed the warning, and
+  `alexmi256/xiaozhi-esp32#4` removed the pin after reflashing the C5 to
+  **2.13.1** — the 2.13.1 pair negotiates transport size (`1536`) with no
+  version-mismatch or transport-size warnings; the earlier Stage 1.2
+  bench verified persistent Wi-Fi and multi-turn on-board
+  `ES8311`/`NS4150` voice dialogue);
   #1987 (OPEN) Wi-Fi crash fixed by re-flashing the hosted component;
   #2298 (OPEN, fixed on main 2026-10-10) NoAudioCodec macro bug that
   only bites 16-bit configs — our 32-bit-slot design is the safe path.
@@ -146,7 +149,8 @@ contents plus their open/closed GitHub issues, searched 2026-12-06.
   on our unit (2026-12-12) verified `ESP32-P4` rev `v3.2`, 32 MB PSRAM
   @ 200 MHz, **16 MB Boya SPI flash** (`spi_flash: Detected boya flash chip`),
   and C5 `ESP-Hosted_v2.12.9` (`2.12.0`, `Identified slave [esp32c5]`,
-  `TRANSPORT_TX_ACTIVE`). Its only issue (#1,
+  `TRANSPORT_TX_ACTIVE`) in the Stage 1.1 capture; the C5 was later
+  reflashed to **2.13.1** (see `alexmi256/xiaozhi-esp32#4`). Its only issue (#1,
   OPEN, unanswered) asks whether Osptek C5 units ship with firmware at
   all.
 - **formatBCE/Respeaker-ESPHome-integration** (swapped in by PR #4, was
@@ -177,4 +181,4 @@ contents plus their open/closed GitHub issues, searched 2026-12-06.
   `Respeaker-Flex-ESPHome-integration`) posted the follow-up clock and
   firmware breakdown.
 
-**Still unanswered / pending bench verification:** Flex 20-pin header (`U1`) pin 18 (`X1D34`, `GPI2` vs `I2S_DATA2`) function; TPA3139D2 PBTL vs single-channel BTL; 5 V vs 12 V for 3 W / 8 Ω through the Flex amp; Flex XIAO `D1` (`GPIO2` — labelled `XIAO_D1` in `header_pinout.jpg`, omitted from 4-pin header, no documented on-board connection); which XVF3800 pin the `D2` reset line lands on; Flex factory firmware on no-XIAO units; `l16k2ch_v1.0.4` bus rate (`16 kHz` vs `48 kHz`) on physical hardware; header 5 V / 3.3 V max current; `SY7200` vs `SY7200A` physical chip marking (both share 20 kHz–1 MHz dimming spec per Silergy docs), panel part number, and 25 kHz PWM linearity; `J1` pin 24 voltage under load (`AVDD2V8` vs `3V0`); and whether OSPTEK's `ESP32-C5_ESP-Hosted_v2.12.9` firmware drives `C5 GPIO2` (shared with `P4 GPIO6` / `TP_RST`).
+**Still unanswered / pending bench verification:** Flex 20-pin header (`U1`) pin 18 (`X1D34`, `GPI2` vs `I2S_DATA2`) function; TPA3139D2 PBTL vs single-channel BTL; 5 V vs 12 V for 3 W / 8 Ω through the Flex amp; Flex XIAO `D1` (`GPIO2` — labelled `XIAO_D1` in `header_pinout.jpg`, omitted from 4-pin header, no documented on-board connection); which XVF3800 pin the `D2` reset line lands on; Flex factory firmware on no-XIAO units; `l16k2ch_v1.0.4` bus rate (`16 kHz` vs `48 kHz`) on physical hardware; header 5 V / 3.3 V max current; `SY7200` vs `SY7200A` physical chip marking (both share 20 kHz–1 MHz dimming spec per Silergy docs), panel part number, and 25 kHz PWM linearity; `J1` pin 24 voltage under load (`AVDD2V8` vs `3V0`); and whether the C5 ESP-Hosted firmware (`2.13.1` now, factory `2.12.9`) drives `C5 GPIO2` (shared with `P4 GPIO6` / `TP_RST`).
