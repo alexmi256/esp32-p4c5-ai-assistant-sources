@@ -24,11 +24,12 @@ the authoritative I2S peripheral API reference for the ESP32-P4.
   §5.1.1 documents the XVF3800's chip-level MCLK/BCLK options in slave mode,
   whereas Flex firmware configures `X1D11` as a 24.576 MHz MCLK output.)
 - Relevant ESP-IDF concepts on that page: I2S standard mode, **32-bit stereo
-  slots** (measured at `16 kHz` / `1.024 MHz` BCLK on `l48k2ch_v1.0.4` in
-  Flex Issue #2; `48 kHz` / `3.072 MHz` BCLK observed on factory-flashed
-  Circular units — confirm `l16k2ch_v1.0.4` bus rate on the bench with the P4
-  configured as I2S slave), master/slave roles (P4 is **I2S slave** here), and
-  the `i2s_channel` driver API.
+  slots** (**bench-verified 2026-12-13** via `bench/i2s_clock_probe` on
+  `respeaker_flex_i2s_l16k2ch_v1.0.4.bin`: **`16.000 kHz` LRCK /
+  `1.0240 MHz` BCLK**, `64×`, **XVF3800 = I2S master** — no resampling
+  needed for XiaoZhi; `48 kHz` / `3.072 MHz` BCLK was only observed on
+  factory-flashed Circular units), master/slave roles (P4 is **I2S slave**
+  here), and the `i2s_channel` driver API.
 - Xiaozhi firmware (see the `xiaozhi-esp32` submodule) uses ESP-IDF's I2S
   driver through its audio-codec layer; the draft board port in the research
   repo copies the P4 board definitions there.
