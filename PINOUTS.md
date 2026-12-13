@@ -172,10 +172,10 @@ left column, even pins right column.
 | 26 | GPIO33 | Free GPIO (`I3C_MST_SDA_PAD`) | 3.3 V | Free as a bare GPIO (I3C controller pad verified in ESP32-P4 datasheet Table 2-8). Reserved for the I2S2 fallback for the MAX98357 (§5) — do not spend it casually. (Previously reserved as an MCLK trial pin; Flex MCLK `X1D11` is a 24.576 MHz output and must not be driven — §4.5.) |
 | 27 | GPIO30 | Out — I2S1 DOUT (playback + AEC reference) | 3.3 V | **Used.** Fans out to Flex header pin 3 (DATA0) **and** MAX98357 DIN. Same TX stream feeds both — this is what gives the XVF3800 its AEC far-end reference. |
 | 28 | GPIO31 | Free GPIO | 3.3 V | Free. (An alternative table put I2S TX here — wrong for the draft firmware; the draft uses GPIO30.) |
-| 29 | GPIO28 | **In — I2S1 WS / LRCK from the XVF3800 (master)** | 3.3 V | **Used.** From Flex header pin 2 and MAX98357 LRC. 16 kHz (measured on `l48k2ch_v1.0.4` in Flex Issue #2) or 48 kHz (factory Circular units) — confirm on bench (§4.5). |
+| 29 | GPIO28 | **In — I2S1 WS / LRCK from the XVF3800 (master)** | 3.3 V | **Used.** From Flex header pin 2 and MAX98357 LRC. **Bench-verified (2026-12-13, Stage 3A `#20`)** on `respeaker_flex_i2s_l16k2ch_v1.0.4.bin`: **`16.000 kHz`** (`1600` rising edges / `100.0 ms` via passive P4 `PCNT` probe; no resampling needed for XiaoZhi — see §4.5). |
 | 30 | GPIO29 | In — I2S1 DIN (processed mic stream) | 3.3 V | **Used.** From Flex header pin 19 (DATA1). Stereo processed out: ch0 (left) = comms (AEC), ch1 (right) = ASR (MakerGuides uses slot 1). |
 | 31 | GPIO26 | Out — camera reset (CSI_RST) | 1.8 V | **Used. Open-drain only** — schematic note: "camera reset pin level is 1.8 V, IO should use open-drain output" (via diode D16, 10 kΩ pull-up R20 to 1V8). To camera J1 pin 17. |
-| 32 | GPIO27 | **In — I2S1 BCLK from the XVF3800 (master)** | 3.3 V | **Used.** From Flex header pin 20 and MAX98357 BCLK. 32-bit stereo slots (`1.024 MHz @ 16 kHz` per Flex Issue #2, or `3.072 MHz @ 48 kHz` — see §4.5). |
+| 32 | GPIO27 | **In — I2S1 BCLK from the XVF3800 (master)** | 3.3 V | **Used.** From Flex header pin 20 and MAX98357 BCLK. **Bench-verified (2026-12-13, Stage 3A `#20`)** on `l16k2ch_v1.0.4`: **`1.0240 MHz`** (`102394` edges / `100.0 ms`, `BCLK/LRCK = 64.00` = **32-bit stereo slots** — see §4.5). |
 | 33 | GPIO24 | GPIO24 (`USB1P1_N0`, FS PHY / USB Serial-JTAG) | 3.3 V / USB FS | **Broken out on J2-33 only — NOT wired to any USB port on the carrier** (HS USB 2.0 OTG uses Core Board dedicated `DM/DP`, pins 48/49). Defaults to internal USB Serial/JTAG PHY at reset until reconfigured via `IO_MUX` (P4 datasheet §2.3.4). |
 | 34 | GPIO25 | GPIO25 (`USB1P1_P0`, FS PHY / USB Serial-JTAG) | 3.3 V / USB FS | **Broken out on J2-34 only — NOT wired to any USB port on the carrier** (HS USB 2.0 OTG uses Core Board dedicated `DM/DP`, pins 48/49). Defaults to internal USB Serial/JTAG PHY at reset until reconfigured via `IO_MUX` (P4 datasheet §2.3.4). |
 
@@ -558,7 +558,7 @@ firmware supports only I2C DFU, so reflashing later requires Safe Mode
 (hold the **Boot** button while powering on — there is no Mute button
 on the Flex).
 
-**Clock direction & bus rate — read this before wiring I2S.**
+**Clock direction & bus rate — bench-verified on this unit (2026-12-13, Stage 3A `#20`).**
 `respeaker/reSpeaker_Flex` Issues #1 and #2 confirm that **the XVF3800 is
 the I2S master across all Flex I2S firmwares** (so the ESP32-P4 is the
 I2S **slave**), even though the Flex firmware repo labels its `i2s/`
@@ -567,22 +567,25 @@ images "I2S slave images" and Seeed's own Flex I2S test sketch sets
 (pin 1 MCLK) as an active **24.576 MHz output** (`24,576,020 Hz`), and
 measured `l48k2ch_v1.0.4` clocking the bus at **16 kHz** (`1.024 MHz`
 BCLK, 32-bit stereo — matching `Wkstr/Respeaker-Flex-ESPHome-integration`
-and Seeed's `udp_streaming`/`record_playback` sketches). Conversely,
-MakerGuides and `xiaozhi-esp32` observed **48 kHz** (`3.072 MHz` BCLK)
-on factory-flashed Circular units. **Always configure the P4 as I2S
-slave first** and scope BCLK/LRCK (Appendix #2) to confirm whether
-`respeaker_flex_i2s_l16k2ch_v1.0.4.bin` clocks at **16 kHz** (no
-resampling needed for Xiaozhi) or **48 kHz** (requires 3:1 / 1:3
-resampling for Xiaozhi).
+and Seeed's `udp_streaming`/`record_playback` sketches). On this unit
+running `respeaker_flex_i2s_l16k2ch_v1.0.4.bin`, the passive ESP32-P4
+`PCNT` clock probe (`bench/i2s_clock_probe`, `GPIO27`/`GPIO28` strictly
+`GPIO_MODE_INPUT`, `U1-1 MCLK` unconnected) measured **`16.000 kHz LRCK`**
+(`1600` edges / `100.0 ms`) and **`1.0240 MHz BCLK`** (`102394` edges /
+`100.0 ms`, `BCLK/LRCK = 64.00` = **32-bit stereo slots**) — confirming
+**XVF3800 = I2S master** and **no 16 ↔ 48 kHz resampling needed** for
+XiaoZhi. (By contrast, MakerGuides and `xiaozhi-esp32` observed **48 kHz** /
+`3.072 MHz` BCLK on factory-flashed Circular units.)
 
 ### 4.1 20-pin host header (2×10P, 2.54 mm) — FULL 20-pin table
 
-Pin 1 is marked with a dot on the PCB — verify orientation on the
-physical board before connecting. The XVF3800 is the I2S **master**
-(Issues #1 & #2), **32-bit stereo slots** (`16 kHz` / `1.024 MHz` BCLK
-vs `48 kHz` / `3.072 MHz` BCLK depending on firmware — see §4.5); the P4
-is the slave. (I2S0 is hard-wired to the on-board ES8311 on GPIO9–13, so
-I2S1 is used here.)
+Pin 1 is marked on the PCB (`1`/`20` silkscreen above the top row,
+`10`/`11` below the bottom row — DIP/U-shaped numbering, confirmed on
+this unit 2026-12-13). The XVF3800 is the I2S **master**, **16.000 kHz /
+1.0240 MHz BCLK, 32-bit stereo slots** (`BCLK/LRCK = 64.00`, bench-verified
+on `respeaker_flex_i2s_l16k2ch_v1.0.4.bin` via `bench/i2s_clock_probe` —
+see §4.5); the P4 is the slave. (I2S0 is hard-wired to the on-board ES8311
+on GPIO9–13, so I2S1 is used here.)
 
 | Pin | Signal | Direction / function | Voltage | Notes |
 |---|---|---|---|---|
@@ -605,7 +608,7 @@ I2S1 is used here.)
 | 17 | GND | Ground | 0 V | — |
 | 18 | I2S_DATA2 / GPI2 | **Disputed — UNVERIFIED.** XMOS GPIO X1D34. | 3.3 V | **Leave unconnected.** Seeed's `respeaker_flex_xiao_gpio_control` wiki calls `X1D34` `Input (RO) \| Floating / GPI2`, whereas the Flex schematic snippet (Figure 5) labels the net `I2S_DATA2` (with no Flex evidence it feeds the internal DAC). No full Flex schematic is published; not a host connection either way. |
 | 19 | I2S_DATA1 | Out — processed mic stream to P4 | 3.3 V | → P4 **GPIO29** (J2-30). Stereo processed out: ch0 (left) = comms (AEC), ch1 (right) = ASR (MakerGuides uses slot 1). XMOS GPIO X1D22. |
-| 20 | I2S_BCLK | **Out — bit clock from the XVF3800** | 3.3 V | → P4 **GPIO27** (J2-32). 32-bit stereo slots (`1.024 MHz @ 16 kHz` per Flex Issue #2 vs `3.072 MHz @ 48 kHz` on factory Circular units — see §4.5). XMOS GPIO X1D10. Shared with MAX98357 BCLK. |
+| 20 | I2S_BCLK | **Out — bit clock from the XVF3800** | 3.3 V | → P4 **GPIO27** (J2-32). **Bench-verified (2026-12-13):** `1.0240 MHz` @ `16.000 kHz` LRCK (`64×`, 32-bit stereo slots on `l16k2ch_v1.0.4` — see §4.5). XMOS GPIO X1D10. Shared with MAX98357 BCLK. |
 
 Wiring summary (P4C5 → Flex 20-pin header): GPIO27 (J2-32) ← pin 20 BCLK;
 GPIO28 (J2-29) ← pin 2 LRCK; GPIO30 (J2-27) → pin 3 DATA0; GPIO29
@@ -732,26 +735,26 @@ the firmware repo labels its `i2s/` folder "I2S slave images" and
 Seeed's `respeaker_flex_xiao_i2s` test sketch sets `cfg.is_master =
 true`.
 
-**What remains to confirm on the bench for `respeaker_flex_i2s_l16k2ch_v1.0.4.bin`
-is the bus sample rate (`16 kHz` vs `48 kHz`):** Issue #2 measured
-**16 kHz LRCK / 1.024 MHz BCLK** (32-bit stereo) on `l48k2ch_v1.0.4`, and
-`Wkstr/Respeaker-Flex-ESPHome-integration` (`packages/hardware.yaml`)
-reports both 16k and 48k images clock I2S at `16 kHz` (matching Seeed's
-`respeaker_flex_xiao_udp_streaming` and `record_playback` sketches at
-`16000 Hz, 2 ch, 32-bit, is_master = false`). Conversely, MakerGuides
-and `xiaozhi-esp32` observed **48 kHz LRCK / 3.072 MHz BCLK** on
-preinstalled Circular units.
-**Bench-test ladder, in order:** (1) configure the P4 as I2S **slave**
-and scope BCLK (pin 20) and LRCK (pin 2) to record whether LRCK is
-`16 kHz` (`1.024 MHz` BCLK) or `48 kHz` (`3.072 MHz` BCLK); (2) probe
-MCLK (pin 1) with the P4 GPIO Hi-Z (expect `24.576 MHz`) before ever
-connecting anything to it; (3) only if the bus were completely silent
-with P4 in slave mode would the flashed image be an unexpected slave
-build. A multimeter is safe but inconclusive for clocks (a clock reads
-~1.65 V DC average) — use the scope. Note: `mclk_multiple = 768` alone
-puts no clock on a wire — a real MCLK also needs `.mclk = <GPIO>` in
-the I2S config, and on the Flex that would be wrong anyway (MCLK is an
-output).
+**Bus sample rate on `respeaker_flex_i2s_l16k2ch_v1.0.4.bin` is now
+bench-verified (`16.000 kHz` LRCK / `1.0240 MHz` BCLK, 32-bit stereo):**
+on 2026-12-13 (Stage 3A `#20`), the passive ESP32-P4 hardware `PCNT`
+probe (`bench/i2s_clock_probe`, `GPIO27`/`GPIO28` strictly
+`GPIO_MODE_INPUT` with internal pull-downs, `U1-1 MCLK` left
+unconnected) measured `102394` BCLK rising edges (`1,023,950–1,023,961 Hz`)
+and `1600` LRCK rising edges (`16,000.2–16,000.3 Hz`) per `100.0 ms`
+window (`BCLK/LRCK = 64.00` = **32-bit stereo slots**). This confirms
+`XVF3800` = I2S master on `l16k2ch_v1.0.4` (matching `reSpeaker_Flex`
+Issue #2 on `l48k2ch_v1.0.4`, `Wkstr/Respeaker-Flex-ESPHome-integration`,
+and Seeed's `udp_streaming`/`record_playback` sketches at `16000 Hz, 2 ch,
+32-bit, is_master = false`) and settles that **XiaoZhi requires no
+16 ↔ 48 kHz resampling** on this unit (MakerGuides and `xiaozhi-esp32`
+observed `48 kHz` / `3.072 MHz` BCLK only on preinstalled Circular units).
+`U1-1` (`MCLK`) was not directly scoped on this unit (no oscilloscope on
+hand) and remains physically unconnected based on the `24.576 MHz`
+active-output measurement in `reSpeaker_Flex` Issue #2. Note:
+`mclk_multiple = 768` alone puts no clock on a wire — a real MCLK also
+needs `.mclk = <GPIO>` in the I2S config, and on the Flex that would be
+wrong anyway (MCLK is an output).
 
 ### 4.6 What does NOT exist on this board
 
@@ -784,7 +787,7 @@ is a simple board.
 |---|---|---|---|---|
 | VIN | Power in | Power in | 5 V (2.5–5.5 V) | **Dedicated 5 V feed from the supply (§6)** — do NOT power from the P4C5 header 5 V pins (current rating UNVERIFIED). 5 V recommended for max power. |
 | GND | Ground | Ground | 0 V | Common ground (P4C5 GND + XVF3800 GND). Must be solid — Adafruit warns a weak ground causes "raspy-sounding tones with intermittent volume increases". |
-| BCLK | Bit clock in | In — from the shared bus (XVF3800 master) | 3.3 V logic | ← P4 **GPIO27** (J2-32), same net as Flex header pin 20. `1.024 MHz @ 16 kHz` or `3.072 MHz @ 48 kHz` (§4.5). |
+| BCLK | Bit clock in | In — from the shared bus (XVF3800 master) | 3.3 V logic | ← P4 **GPIO27** (J2-32), same net as Flex header pin 20. **`1.0240 MHz` @ `16.000 kHz`** (bench-verified 2026-12-13 on `l16k2ch_v1.0.4`, §4.5). |
 | LRC | Word select in (Adafruit "LRC" = ESP-IDF "WS") | In — from the shared bus (XVF3800 master) | 3.3 V logic | ← P4 **GPIO28** (J2-29), same net as Flex header pin 2. |
 | DIN | Data in | In — from P4 | 3.3 V logic | ← P4 **GPIO30** (J2-27), same net as Flex header pin 3 (same TX stream as the XVF3800 AEC reference). |
 | GAIN | Gain select | — | — | **Leave unconnected = 9 dB default.** Solder jumpers 3/9/15 select 3 dB / 15 dB (`3+9` for 3 dB, `15+9` for 15 dB; Adafruit's stereo PCB uses `49.9 kΩ` resistors on `R1`/`R3` because two chips share `GAIN`, whereas `pinouts-stereo.md` text erroneously copy-pastes 100 kΩ from the mono guide); 6 dB / 12 dB need a wire to VIN/GND. Gain is latched at power-up — cycle power after changing it. Start at 9 dB. |
@@ -859,15 +862,24 @@ max).
 
 ## Appendix — bench checks that close the remaining UNVERIFIED items
 
-1. Flex header pin-1 orientation on the physical board (dot marker /
-   square pad) before connecting.
-2. I2S bus rate & MCLK sanity check (§4.5): configure the P4 as I2S
-   **slave** and scope BCLK (pin 20) and LRCK (pin 2) on
-   `respeaker_flex_i2s_l16k2ch_v1.0.4.bin` to confirm whether LRCK is
-   `16 kHz` (`1.024 MHz` BCLK, per Issue #2 / `Wkstr`) or `48 kHz`
-   (`3.072 MHz` BCLK, per MakerGuides Circular units). Probe MCLK
-   (pin 1) with the P4 GPIO Hi-Z to confirm the `24.576 MHz` output
-   measured in Issue #2.
+1. Flex header `U1` pin-1 orientation on the physical board before connecting.
+   **Status (2026-12-13, Stage 3A `#20` — verified):** DIP/U-shaped numbering
+   confirmed on this unit (`U1-20` top-right delivered `1.0240 MHz` BCLK,
+   `U1-2` 2nd row left delivered `16.000 kHz` LRCK, `U1-4` = GND, `U1-1`
+   left unconnected).
+2. I2S bus rate & MCLK sanity check (§4.5). **Status (2026-12-13, Stage 3A
+   `#20` — `BCLK`/`LRCK` verified; `MCLK` scope probe deferred):**
+   `respeaker_flex_i2s_l16k2ch_v1.0.4.bin` flashed via `dfu-util` (Safe Mode
+   re-entry `2886:801c` via `BOOT` button verified) and probed passively with
+   `bench/i2s_clock_probe` (`GPIO27`/`GPIO28` strictly `GPIO_MODE_INPUT` with
+   pull-down, `100.0 ms` windows, `U1-1 MCLK` unconnected). Measured
+   **`LRCK = 16.000 kHz`** (`1600` edges / `100.0 ms`, `16,000.2–16,000.3 Hz`),
+   **`BCLK = 1.0240 MHz`** (`102394` edges / `100.0 ms`,
+   `1,023,950–1,023,961 Hz`), **`BCLK/LRCK = 64.00`** (**32-bit stereo slots**,
+   **XVF3800 = I2S master**, **no resampling needed for XiaoZhi**). Direct
+   `U1-1` (`MCLK`) scope measurement was skipped (no oscilloscope on hand;
+   `24.576 MHz` active output remains cited from `reSpeaker_Flex` Issue #2
+   and `U1-1` stays physically unconnected).
 3. Camera J1 pin 24 voltage (label 2.8 V vs LDO 3V0). **Status (2026-12-12):**
    not measured with a multimeter; assumed ≤ 3.0 V (within SC2336 3.4 V
    abs max) based on the P4C5 V1.5 schematic.
@@ -886,11 +898,16 @@ max).
    NACKs). `0x2C` NACKed as expected (XVF3800 not yet wired; re-check
    `0x2C` in Stage 2).
 6. D2-pad continuity on the Flex (expect continuity to the XVF3800
-   reset net / RST button) *(unmeasured — schematic/wiki assumption)*.
+   reset net / RST button) *(unmeasured — schematic/wiki assumption; skipped
+   in Stage 3A `#20` — no multimeter on hand)*.
 7. Header pin-11 VDDIO voltage with the board powered over USB-C: expect ~3.3 V
-   *(unmeasured — schematic assumption)*.
-8. Bench current measurement (P4C5+LCD+camera, XVF3800) to confirm the
-   5 V / 3 A recommendation *(unmeasured — power-budget estimate)*.
+   *(unmeasured — schematic assumption; skipped in Stage 3A `#20` — no
+   multimeter on hand; 3.3 V I/O logic confirmed functional via P4 `PCNT`
+   edges)*.
+8. Bench current measurement (P4C5+LCD+camera, XVF3800) and unloaded 5.0 V
+   supply verification to confirm the 5 V / 3 A recommendation *(unmeasured
+   — power-budget estimate; skipped in Stage 3A `#20` — no multimeter on
+   hand)*.
 9. Combined P4 + Flex + MAX98357 32-bit I2S slot bench integration (§5),
    plus physical `SY7200` vs `SY7200A` chip marking, `25 kHz` PWM dimming
    quality, and `300 s` idle screen-off (`0%`) / post-`0%`-sleep wake cycle
