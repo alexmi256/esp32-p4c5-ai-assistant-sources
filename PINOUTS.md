@@ -812,11 +812,20 @@ playback; keeping the I2S stream running (outputting silence) rather
 than starting/stopping it mitigates this.
 
 **Fallback if the speakers stay silent while the mic path works:**
-the shared bus runs 32-bit slots (at 16 kHz or 48 kHz) because the
-XVF3800 requires them; the MAX98357A datasheet (p. 6, Fig. 7 p. 23)
-explicitly specifies 16/24/32-bit I2S slots (`64× LRCLK` BCLK), and
-ESPHome Flex integrations run 32-bit slots with it (only the combined
-P4+Flex+amp bench test remains pending). If a separate audio stream is
+the shared bus runs 32-bit slots at **`16.000 kHz`** (`1.0240 MHz` BCLK,
+bench-verified 2026-12-13 in Stage 3A `#20`) because the XVF3800
+requires them; the MAX98357A datasheet (p. 6, Fig. 7 p. 23) explicitly
+specifies 16/24/32-bit I2S slots (`64× LRCLK` BCLK), and **Stage 3B
+(`#21`, 2026-12-13)** bench-verified isolated Dual MAX98357A stereo
+playback on `I2S_NUM_1` at **`16.000 kHz` / `1.024 MHz` BCLK / 32-bit
+stereo Philips slots** (`.mclk = I2S_GPIO_UNUSED`, temporary
+`I2S_ROLE_MASTER` via `bench/max98357_stereo_test`, Flex unplugged,
+capped `-18.0 dBFS` with LCD/camera disconnected and temporary `VIN`
+from `J2-1` on Thunderbolt USB-C: alternating `440 Hz` Left, `660 Hz`
+Right, and stereo tones with zero brownouts/resets). Combined P4 + Flex
++ MAX98357 shared-bus slave-mode integration (Stage 3C `#22`) and the
+dedicated **5 V / 3 A PSU feed + star ground + full-loudness rail
+stability** remain `UNVERIFIED` / pending. If a separate audio stream is
 ever needed, the fallback is a second I2S port (`I2S2`) dedicated to the
 MAX98357 at 16 kHz / 16-bit stereo with its own BCLK/WS/DIN on other
 free GPIOs (e.g. GPIO31/32/33 — none are strapping pins), driven by
@@ -904,20 +913,31 @@ max).
    *(unmeasured — schematic assumption; skipped in Stage 3A `#20` — no
    multimeter on hand; 3.3 V I/O logic confirmed functional via P4 `PCNT`
    edges)*.
-8. Bench current measurement (P4C5+LCD+camera, XVF3800) and unloaded 5.0 V
-   supply verification to confirm the 5 V / 3 A recommendation *(unmeasured
-   — power-budget estimate; skipped in Stage 3A `#20` — no multimeter on
-   hand)*.
+8. Bench current measurement (P4C5+LCD+camera, XVF3800, MAX98357),
+   unloaded `5.0 V` supply verification, and **dedicated 5 V / 3 A 3-feed
+   power harness + star ground + full-loudness stereo rail stability** to
+   confirm the 5 V / 3 A recommendation *(unmeasured / deferred —
+   power-budget estimate; skipped in Stage 3A `#20` with no multimeter on
+   hand, and deferred past Stage 3B `#21`, which ran capped `-18.0 dBFS`
+   tones on temporary `J2-1` `VIN_5V` with LCD/camera disconnected; move
+   MAX98357 `Vin` to the dedicated 5 V / 3 A PSU feed + star ground before
+   full-load Stage 3C/3D operation)*.
 9. Combined P4 + Flex + MAX98357 32-bit I2S slot bench integration (§5),
    plus physical `SY7200` vs `SY7200A` chip marking, `25 kHz` PWM dimming
    quality, and `300 s` idle screen-off (`0%`) / post-`0%`-sleep wake cycle
-   (§3.3). **Status (2026-12-13, Stage 2.1 & 2.2):** physical boost IC
+   (§3.3). **Status (2026-12-13, Stage 2.1, 2.2 & 3B):** physical boost IC
    marking **verified as `HYHNB` → Silergy `SY7200AABC` (`SY7200A`)**
    (`sy7200a-datasheet.pdf` pp. 1–2); `25 kHz` LEDC PWM dimming (`0%` off,
    `10%`/`25%`/`50%`/`75%`/`100%` steps) verified with **no visible flicker
-   and no audible coil whine**, plus `60 s` idle dimming (`10%`) verified.
-   The `300 s` idle screen-off (`0%`) / post-`0%`-sleep wake cycle and the
-   Stage 3 combined I2S integration remain `UNVERIFIED`.
+   and no audible coil whine**, plus `60 s` idle dimming (`10%`) verified;
+   **isolated Dual MAX98357A + 2× 3 W / 8 Ω stereo playback on 32-bit
+   `16.000 kHz` Philips I2S slots (`1.024 MHz` BCLK, `MCLK=UNUSED`)
+   verified (Stage 3B `#21`)** via `bench/max98357_stereo_test` (Flex
+   unplugged, capped `-18.0 dBFS` alternating L/R/stereo tones, zero
+   brownouts/resets on `/dev/ttyACM0`). The `300 s` idle screen-off (`0%`)
+   / post-`0%`-sleep wake cycle, the dedicated 5 V / 3 A PSU harness +
+   full-loudness rail check, and combined Stage 3C (`#22`) P4 + Flex +
+   MAX98357 shared-bus slave-mode integration remain `UNVERIFIED`.
 10. Panel part number on the actual unit (`B005` vs `BT003`/`BT006`/`BT008`),
     warm-reboot touch recovery (`J3-5` / `TP_RST` decision), and whether the
     C5 ESP-Hosted firmware (`2.13.1` now, factory `2.12.9`) drives `C5 GPIO2`
